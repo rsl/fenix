@@ -39,7 +39,10 @@ module Components
       end
 
       def view_template
-        form(class: 'kit-form', action: @url, data: form_data) do
+        # method: :post — a bare form tag gets no verb for free (unlike
+        # form_with); without it the browser submits GET and the submit
+        # never reaches the create route (hit live 2026-12-13).
+        form(method: 'post', class: 'kit-form', action: @url, data: form_data) do
           if live?
             render_csrf_token
             render_knobs

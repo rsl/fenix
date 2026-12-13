@@ -7,6 +7,7 @@ class HomeController < ApplicationController
       fold_states: fold_states,
       url: runs_t2i_path,
       values: session[:t2i_form].to_h.symbolize_keys,
+      **Comfy::LoraLibrary.form_props(Comfy::DiffusionModel::Krea2),
     ), layout: false
   end
 end

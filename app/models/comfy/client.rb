@@ -49,6 +49,16 @@ module Comfy
         response.body
       end
 
+      # GET /api/lm/loras/list — one page of the Lora Manager plugin's
+      # library (the trigger-words and display-name source). The shape
+      # flipped between bare array and enveloped hash across plugin
+      # versions; parsed returns whichever came.
+      def lm_loras_page(page)
+        parsed(get("/api/lm/loras/list?page=#{ page }"))
+      rescue JSON::ParserError
+        raise Error, 'the box returned a non-JSON response to the lora library'
+      end
+
       # GET /system_stats — cheap liveness probe for the box breaker.
       def reachable?
         get('/system_stats')

@@ -5,6 +5,7 @@ module Comfy
   class FormSpec
     class Group
       attr_reader :key, :label, :open, :knobs, :summary
+      attr_accessor :list
 
       def initialize(key:, label:, open:, summary: nil)
         @key = key

@@ -42,6 +42,15 @@ module Comfy
       current.add(Knob::Seed.new(key: key))
     end
 
+    # A list-typed group body — not a knob, a structured collection the
+    # kit renders with its own piece (the loose-LoRA chip list is the
+    # consumer). Closed vocabulary: unknown list kinds raise.
+    def list(kind)
+      raise ArgumentError, "unknown list kind #{ kind.inspect }" unless kind == :loras
+
+      current.list = kind
+    end
+
     def find(key)
       groups.flat_map(&:knobs).detect { |knob| knob.key == key }
     end

@@ -37,9 +37,14 @@ module Runs
 
     # The inputs carry the form spec's keys at the top level — the kit
     # renders plain knob names — permitted against the spec's vocabulary,
-    # the single source of truth.
+    # the single source of truth. The structured keys ride alongside:
+    # loras keyed by name with active/strength, triggers a phrase list.
     def form_params
-      params.permit(*Comfy::FormSpec::T2I.groups.flat_map(&:knobs).map(&:key))
+      params.permit(
+        *Comfy::FormSpec::T2I.groups.flat_map(&:knobs).map(&:key),
+        loras: {},
+        triggers: [],
+      )
     end
 
     # An invalid submit re-renders the home page — the visitor's values
@@ -52,6 +57,7 @@ module Runs
         url: runs_t2i_path,
         values: form_params.to_h.symbolize_keys,
         errors: Comfy::Run::T2I.form_error_messages(record),
+        **Comfy::LoraLibrary.form_props(Comfy::DiffusionModel::Krea2),
       ), layout: false, status: :unprocessable_content
     end
   end

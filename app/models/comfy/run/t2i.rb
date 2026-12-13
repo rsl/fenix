@@ -4,7 +4,11 @@ module Comfy
   class Run
     class T2I < ::Comfy::Run
       # The form vocabulary — the keys the t2i form posts, in spec order.
-      FORM_KEYS = %i[model idea expander depth aspect resolution seed steps sampler scheduler shift cfg].freeze
+      # loras and triggers are structured (loras[NAME][active/strength],
+      # triggers[]), not scalars.
+      FORM_KEYS = %i[
+        model idea expander depth aspect resolution seed steps sampler scheduler shift cfg loras triggers
+      ].freeze
 
       # Errors keyed for the form: columns that carry a form key by another
       # name (base_prompt is the idea knob) translate; everything else
@@ -88,24 +92,72 @@ module Comfy
       # falls to the knob's default, matching the kit's own blank handling.
       def self.validate_form_selections!(run, values)
         FormSpec::T2I.groups.flat_map(&:knobs).each { |knob| validate_form_selection(run, values, knob) }
+        validate_form_loras!(run, values)
         raise ActiveRecord::RecordInvalid, run if run.errors.any?
       end
 
       # Dimensions derive from the aspect and resolution knobs — the same
       # computation the record stores — and the sampler tail resolves blank
       # values to the spec defaults, which derive from the Krea2 preset.
+      # The LoRA chain and trigger phrases map onto their params members:
+      # only ACTIVE loras ride (the draft keeps inactive ones for the
+      # visitor), in posted order — the run order.
       def self.form_parameters(values)
         resolved = ->(key) { values[key].presence || FormSpec::T2I.find(key).default }
         width, height = Dimensions.call(resolved.call(:aspect), resolved.call(:resolution))
         Parameters.new(
+          **form_scalar_parameters(resolved),
           width: width,
           height: height,
+          loras: form_loras(values[:loras]),
+          triggers: form_triggers(values[:triggers]),
+        )
+      end
+
+      # The spec-order scalar knobs, resolved to their defaults — geometry
+      # stays in form_parameters (it needs the Dimensions call), the loras/
+      # triggers structured members map separately.
+      def self.form_scalar_parameters(resolved)
+        {
           cfg: resolved.call(:cfg),
           steps: resolved.call(:steps),
           sampler_name: resolved.call(:sampler),
           scheduler_name: resolved.call(:scheduler),
           shift: resolved.call(:shift),
-        )
+        }
+      end
+
+      # The posted chip state: loras[NAME][active] + [strength]. Inactive
+      # or blank-named entries drop out; an unparseable strength raises —
+      # the caller validates before construction (validate_form_loras!).
+      def self.form_loras(raw)
+        raw.to_h.filter_map do |name, state|
+          state = state.to_h.symbolize_keys
+          next unless state[:active].to_s == 'true'
+          next if name.strip.empty?
+
+          { name: name.strip, strength: Float(state[:strength].presence || 1.0) }
+        end
+      end
+
+      # The on trigger phrases, trimmed, in posted order.
+      def self.form_triggers(raw)
+        Array(raw).map(&:to_s).map(&:strip).reject(&:empty?)
+      end
+
+      # A garbage strength is a form error, not a crash: each active
+      # entry's strength must parse before form_parameters ever runs.
+      def self.validate_form_loras!(run, values)
+        values[:loras].to_h.each do |name, state|
+          state = state.to_h.symbolize_keys
+          next unless state[:active].to_s == 'true'
+
+          begin
+            Float(state[:strength].presence || 1.0)
+          rescue ArgumentError, TypeError
+            run.errors.add(:loras, "strength for #{ name } must be a number")
+          end
+        end
       end
 
       def self.validate_form_selection(run, values, knob)

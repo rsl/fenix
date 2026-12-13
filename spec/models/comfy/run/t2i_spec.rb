@@ -18,6 +18,7 @@ RSpec.describe Comfy::Run::T2I do
       expect(reloaded.params.to_h).to eq(
         width: 832, height: 1216, cfg: 3.5,
         steps: 24, sampler_name: 'euler', scheduler_name: 'karras', shift: 2.5,
+        loras: [], triggers: [],
       )
     end
 
@@ -31,6 +32,45 @@ RSpec.describe Comfy::Run::T2I do
       expect do
         Comfy::Run::T2I::Parameters.from_hash(width: 832, height: 1216, cfg: 3.5, surprise: 1)
       end.to raise_error(ArgumentError, /unknown parameter keys/)
+    end
+  end
+
+  describe 'form lora mapping' do
+    let(:posted) do
+      {
+        'krea 2/style/skeel.safetensors' => { active: 'true', strength: '0.8' },
+        'krea 2/character/off.safetensors' => { active: 'false', strength: '1.0' },
+        'krea 2/style/blank strength.safetensors' => { active: 'true', strength: '' },
+      }
+    end
+
+    it 'maps active entries onto the params chain in posted order' do
+      run = described_class.submit_from_form!(
+        model: 'krea_2', idea: 'a lighthouse in fog', expander: 'none', depth: 'lean',
+        aspect: '4:5', resolution: '2048', seed: '', steps: '20', sampler: 'euler_ancestral',
+        scheduler: 'radiance_shift', shift: '0.9', cfg: '1',
+        loras: posted,
+        triggers: [' ohms ', 'skeel style', ''],
+      )
+
+      expect(run.params.loras).to eq([
+        { name: 'krea 2/style/skeel.safetensors', strength: 0.8 },
+        { name: 'krea 2/style/blank strength.safetensors', strength: 1.0 },
+      ])
+      expect(run.params.triggers).to eq(%w[ohms skeel\ style])
+    end
+
+    it 'bounces a garbage strength as a form error, not a crash' do
+      run = described_class.new(
+        model: 'krea_2', base_prompt: 'a lighthouse',
+        params: described_class.form_parameters(
+          model: 'krea_2', idea: 'x', expander: 'none', depth: 'lean', aspect: '4:5', resolution: '2048',
+          seed: '', steps: '20', sampler: 'euler_ancestral', scheduler: 'radiance_shift', shift: '0.9', cfg: '1',
+        ),
+      )
+      described_class.validate_form_loras!(run, loras: { 'bad.safetensors' => { active: 'true', strength: 'strong' } })
+
+      expect(run.errors[:loras]).to eq(['strength for bad.safetensors must be a number'])
     end
   end
 

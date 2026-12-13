@@ -81,6 +81,29 @@ RSpec.describe 'Submitting a t2i run', type: :request do
     expect(response.body).to include('name="steps" id="knob_steps" value="42"')
     expect(response.body).to include('half-typed idea')
   end
+
+  it 'carries the structured lora chips and trigger phrases through the permit' do
+    post '/runs/t2i', params: {
+      model: 'krea_2', idea: 'a lighthouse in fog',
+      loras: { 'krea 2/style/skeel.safetensors' => { active: 'true', strength: '0.8' } },
+      triggers: ['ohms'],
+    }
+
+    params = Comfy::Run::T2I.order(:id).last.params
+    expect(params.loras).to eq([{ name: 'krea 2/style/skeel.safetensors', strength: 0.8 }])
+    expect(params.triggers).to eq(['ohms'])
+  end
+
+  it 'renders the chip cells back on a reload, checked state included' do
+    post '/runs/t2i', params: {
+      model: 'krea_2', idea: 'a lighthouse in fog',
+      loras: { 'krea 2/style/skeel.safetensors' => { active: 'true', strength: '0.8' } },
+    }
+    get '/'
+
+    expect(response.body).to include('kit-lora-cell')
+    expect(response.body).to include('loras[krea 2/style/skeel.safetensors][active]')
+  end
 end
 
 RSpec.describe 'The run surface', type: :request do

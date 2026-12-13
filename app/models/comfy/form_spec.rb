@@ -17,8 +17,8 @@ module Comfy
       @groups = []
     end
 
-    def group(key, label:, open: false, &block)
-      group = Group.new(key: key, label: label, open: open)
+    def group(key, label:, open: false, summary: nil, &block)
+      group = Group.new(key: key, label: label, open: open, summary: summary)
       groups << group
       @current = group
       block.call

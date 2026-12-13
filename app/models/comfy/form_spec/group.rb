@@ -1,14 +1,16 @@
 # A titled, ordered section of form knobs. Form groups render as Kit::Fold,
-# open ones expanded by default.
+# open ones expanded by default; summary names the knobs whose resolved
+# values compose the collapsed face's summary line.
 module Comfy
   class FormSpec
     class Group
-      attr_reader :key, :label, :open, :knobs
+      attr_reader :key, :label, :open, :knobs, :summary
 
-      def initialize(key:, label:, open:)
+      def initialize(key:, label:, open:, summary: nil)
         @key = key
         @label = label
         @open = open
+        @summary = summary
         @knobs = []
       end
 

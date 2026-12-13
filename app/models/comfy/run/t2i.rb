@@ -4,7 +4,7 @@ module Comfy
   class Run
     class T2I < ::Comfy::Run
       # The form vocabulary — the keys the t2i form posts, in spec order.
-      FORM_KEYS = %i[idea expander depth aspect resolution seed].freeze
+      FORM_KEYS = %i[model idea expander depth aspect resolution seed steps sampler scheduler shift cfg].freeze
 
       # Errors keyed for the form: columns that carry a form key by another
       # name (base_prompt is the idea knob) translate; everything else
@@ -14,6 +14,9 @@ module Comfy
       serialize :params, coder: Comfy::Run::T2I::ParametersCoder
 
       validates :base_prompt, presence: true, on: :submit
+      # No default: the visitor's model choice is stored as submitted —
+      # a submit without one bounces.
+      validates :model, presence: true, on: :submit
       # A pinned seed is caller-supplied text; the record refuses anything
       # that isn't a non-negative integer, blank meaning generate at submit.
       validates :seed,
@@ -47,6 +50,7 @@ module Comfy
       def self.submit_from_form!(form_params)
         values = form_values(form_params)
         run = new(
+          model: values[:model],
           base_prompt: values[:idea],
           seed: values[:seed].presence || generate_seed,
           params: form_parameters(values),
@@ -82,11 +86,21 @@ module Comfy
         raise ActiveRecord::RecordInvalid, run if run.errors.any?
       end
 
+      # Dimensions derive from the aspect and resolution knobs — the same
+      # computation the record stores — and the sampler tail resolves blank
+      # values to the spec defaults, which derive from the Krea2 preset.
       def self.form_parameters(values)
-        aspect = values[:aspect].presence || FormSpec::T2I.find(:aspect).default
-        resolution = values[:resolution].presence || FormSpec::T2I.find(:resolution).default
-        width, height = Dimensions.call(aspect, resolution)
-        Parameters.new(width: width, height: height, cfg: ParametersCoder.default.cfg)
+        resolved = ->(key) { values[key].presence || FormSpec::T2I.find(key).default }
+        width, height = Dimensions.call(resolved.call(:aspect), resolved.call(:resolution))
+        Parameters.new(
+          width: width,
+          height: height,
+          cfg: resolved.call(:cfg),
+          steps: resolved.call(:steps),
+          sampler_name: resolved.call(:sampler),
+          scheduler_name: resolved.call(:scheduler),
+          shift: resolved.call(:shift),
+        )
       end
 
       def self.validate_form_selection(run, values, knob)

@@ -6,6 +6,7 @@ class HomeController < ApplicationController
       last_seed: last_seed,
       fold_states: fold_states,
       url: runs_t2i_path,
+      values: session[:t2i_form].to_h.symbolize_keys,
     ), layout: false
   end
 end

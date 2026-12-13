@@ -5,10 +5,16 @@ require 'rails_helper'
 RSpec.describe Comfy::FormSpec::T2I do
   subject(:spec) { described_class }
 
-  it 'opens with the prompt group: idea text and the expansion selects' do
-    prompt = spec.groups.first
+  let(:preset) { Comfy::DiffusionModel::Krea2.preset_values }
 
-    expect(prompt).to have_attributes(key: :prompt, label: 'Idea', open: true)
+  it 'opens with the Model fold, then the Prompt fold: idea text and the expansion selects' do
+    model = spec.groups.first
+    prompt = spec.groups[1]
+
+    expect(model).to have_attributes(key: :model, label: 'Model', open: true, summary: nil)
+    expect(model.knobs.map(&:key)).to eq(%i[model])
+    expect(spec.find(:model)).to have_attributes(kind: :select, options: %w[krea_2], default: 'krea_2', half: false)
+    expect(prompt).to have_attributes(key: :prompt, label: 'Prompt', open: true, summary: nil)
     expect(prompt.knobs.map(&:key)).to eq(%i[idea expander depth])
     expect(spec.find(:idea)).to have_attributes(kind: :text, rows: 4, half: false)
     expect(spec.find(:expander)).to have_attributes(
@@ -18,6 +24,19 @@ RSpec.describe Comfy::FormSpec::T2I do
       half: true,
     )
     expect(spec.find(:depth)).to have_attributes(kind: :select, options: %i[lean robust], default: :lean, half: true)
+  end
+
+  it 'merges dimensions, seed, and the sampler tail into one Settings fold' do
+    settings = spec.groups.last
+
+    expect(settings).to have_attributes(
+      key: :settings,
+      label: 'Settings',
+      open: false,
+      summary: %i[aspect resolution steps cfg],
+    )
+    expect(settings.knobs.map(&:key))
+      .to eq(%i[aspect resolution seed steps sampler scheduler shift cfg])
   end
 
   it 'offers the aspect ratios and resolution budgets instead of raw dimensions' do
@@ -33,6 +52,22 @@ RSpec.describe Comfy::FormSpec::T2I do
       default: 2048,
       half: true,
     )
+  end
+
+  it 'surfaces the sampler tail with the Krea2 preset as the defaults' do
+    expect(spec.find(:steps)).to have_attributes(kind: :number, bounds: 1..150, step: 1, default: preset.fetch(:steps))
+    expect(spec.find(:sampler)).to have_attributes(
+      kind: :select,
+      options: %w[res_multistep euler_ancestral euler er_sde dpmpp_2m dpmpp_2m_sde dpmpp_3m_sde],
+      default: preset.fetch(:sampler_name),
+    )
+    expect(spec.find(:scheduler)).to have_attributes(
+      kind: :select,
+      options: %w[radiance_shift bong_tangent beta normal karras sgm_uniform simple],
+      default: preset.fetch(:scheduler_name),
+    )
+    expect(spec.find(:shift)).to have_attributes(kind: :number, bounds: 0.0..100.0, step: 0.05, default: preset.fetch(:shift))
+    expect(spec.find(:cfg)).to have_attributes(kind: :number, bounds: 1.0..8.0, step: 0.05, default: preset.fetch(:cfg))
   end
 
   it 'keeps the seed override a fixed uint64 pin, optional by construction' do

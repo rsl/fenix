@@ -7,7 +7,14 @@ module Comfy
   class Run
     class T2I
       module ParametersCoder
-        DEFAULT_PARAMETERS = Comfy::Run::T2I::Parameters.new(width: 1024, height: 1024, cfg: 4.0)
+        # The fresh-record default: generic geometry plus the Krea2 preset's
+        # sampling voice — one source of truth for the technical defaults
+        # until a second model parameterizes the form spec.
+        DEFAULT_PARAMETERS = Comfy::Run::T2I::Parameters.new(
+          width: 1024,
+          height: 1024,
+          **Comfy::DiffusionModel::Krea2.preset_values.slice(:cfg, :steps, :sampler_name, :scheduler_name, :shift),
+        )
 
         def self.load(raw)
           return default if raw.blank?

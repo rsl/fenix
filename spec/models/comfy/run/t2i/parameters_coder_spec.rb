@@ -3,9 +3,14 @@
 require 'rails_helper'
 
 RSpec.describe Comfy::Run::T2I::ParametersCoder do
-  let(:parameters) do
-    Comfy::Run::T2I::Parameters.new(width: 832, height: 1216, cfg: 3.5)
+  def full_attributes(overrides = {})
+    {
+      width: 832, height: 1216, cfg: 3.5,
+      steps: 20, sampler_name: 'euler_ancestral', scheduler_name: 'radiance_shift', shift: 1.73,
+    }.merge(overrides)
   end
+
+  let(:parameters) { Comfy::Run::T2I::Parameters.new(**full_attributes) }
 
   describe '.load' do
     it 'round-trips a dumped record' do
@@ -13,13 +18,13 @@ RSpec.describe Comfy::Run::T2I::ParametersCoder do
     end
 
     it 'parses a raw JSON string from the database' do
-      raw = '{"width":832,"height":1216,"cfg":3.5}'
+      raw = '{"width":832,"height":1216,"cfg":3.5,"steps":20,"sampler_name":"euler_ancestral","scheduler_name":"radiance_shift","shift":1.73}'
 
       expect(described_class.load(raw)).to eq(parameters)
     end
 
     it 'accepts a hash assigned in Ruby' do
-      expect(described_class.load('width' => 832, 'height' => 1216, 'cfg' => 3.5)).to eq(parameters)
+      expect(described_class.load(full_attributes.transform_keys(&:to_s))).to eq(parameters)
     end
 
     it 'defaults on blank' do
@@ -29,7 +34,7 @@ RSpec.describe Comfy::Run::T2I::ParametersCoder do
 
     it 'raises on unknown keys' do
       expect do
-        described_class.load('width' => 832, 'height' => 1216, 'cfg' => 3.5, 'widht' => 1)
+        described_class.load(full_attributes.transform_keys(&:to_s).merge('widht' => 1))
       end.to raise_error(ArgumentError, /unknown parameter keys/)
     end
 
@@ -43,7 +48,7 @@ RSpec.describe Comfy::Run::T2I::ParametersCoder do
   describe '.dump' do
     it 'emits clean JSON for a Parameters record' do
       expect(described_class.dump(parameters))
-        .to eq('{"width":832,"height":1216,"cfg":3.5}')
+        .to eq('{"width":832,"height":1216,"cfg":3.5,"steps":20,"sampler_name":"euler_ancestral","scheduler_name":"radiance_shift","shift":1.73}')
     end
 
     it 'raises on anything else' do

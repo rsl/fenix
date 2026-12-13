@@ -5,30 +5,55 @@ require 'nokogiri'
 
 RSpec.describe Components::Kit::Form do
   it 'renders one fold per spec group with the group labels and open state' do
-    form = Nokogiri::HTML.fragment(Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}).call)
+    form = Nokogiri::HTML.fragment(Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}, scope: 't2i').call)
     folds = form.css('.kit-fold')
 
+    expect(folds.map { |fold| fold['data-kit--fold-scope'] }).to all(eq('t2i'))
     expect(folds.count).to eq(3)
-    expect(folds.map { |fold| fold.at('.kit-fold-trigger').text }).to eq(['Idea', 'Dimensions', 'Seed'])
+    expect(folds.map { |fold| fold.at('.kit-fold-trigger').children.find(&:text?).text.strip }).to eq(%w[Model Prompt Settings])
     expect(folds.first.at('.kit-fold-trigger')['aria-expanded']).to eq('true')
-    expect(folds.drop(1).map { |fold| fold.at('.kit-fold-trigger')['aria-expanded'] }).to all(eq('false'))
+    expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
+    expect(folds.last.at('.kit-fold-trigger')['aria-expanded']).to eq('false')
   end
 
   it 'renders one control per spec knob, named by key' do
     form = Nokogiri::HTML.fragment(Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}).call)
 
-    expect(%w[idea expander depth aspect resolution seed].map { |key| form.at("#knob_#{key}") }).to all(be_truthy)
+    expect(%w[model idea expander depth aspect resolution seed steps sampler scheduler shift cfg]
+      .map { |key| form.at("#knob_#{key}") }).to all(be_truthy)
+  end
+
+  it 'carries the summary line on the folds that declare summary keys' do
+    form = Nokogiri::HTML.fragment(Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}).call)
+    triggers = form.css('.kit-fold-trigger')
+
+    expect(triggers.first.at('.kit-fold-summary')).to be_nil
+    expect(triggers[2].at('.kit-fold-summary').text)
+      .to eq('4:5 · 2048 · 20 · 1')
+  end
+
+  it 'reads scoped fold overrides by the cookie key the client writes' do
+    form = Nokogiri::HTML.fragment(
+      Components::Kit::Form.new(
+        spec: Comfy::FormSpec::T2I, values: {}, scope: 't2i',
+        fold_states: { 't2i:Settings' => true, 't2i:Prompt' => false },
+      ).call
+    )
+    folds = form.css('.kit-fold')
+
+    expect(folds[0].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
+    expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('false')
+    expect(folds[2].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
   end
 
   it 'lets fold states override the spec open flag by label' do
     form = Nokogiri::HTML.fragment(
-      Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}, fold_states: { 'Idea' => false, 'Dimensions' => true }).call
+      Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}, fold_states: { 'Prompt' => false, 'Settings' => true }).call
     )
     folds = form.css('.kit-fold')
 
-    expect(folds.first.at('.kit-fold-trigger')['aria-expanded']).to eq('false')
-    expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
-    expect(folds.last.at('.kit-fold-trigger')['aria-expanded']).to eq('false')
+    expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('false')
+    expect(folds.last.at('.kit-fold-trigger')['aria-expanded']).to eq('true')
   end
 
   it 'renders display-only without a url — no action, no submit' do
@@ -39,10 +64,16 @@ RSpec.describe Components::Kit::Form do
   end
 
   it 'renders exactly one submit with the action when a url is given' do
-    form = Nokogiri::HTML.fragment(Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}, url: '/runs').call)
+    form = Nokogiri::HTML.fragment(Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}, url: '/runs', reset_url: '/runs/reset').call)
 
     expect(form.at('form')['action']).to eq('/runs')
-    expect(form.css('button[type="submit"]').count).to eq(1)
+    submits = form.css('button[type="submit"]')
+    expect(submits.count).to eq(2)
+    expect(submits[0].text).to eq('Submit')
+    expect(submits[0]['formaction']).to be_nil
+    expect(submits[1].text).to eq('Reset')
+    expect(submits[1]['formaction']).to eq('/runs/reset')
+    expect(submits[1]['formmethod']).to eq('post')
   end
 
   it 'passes the last seed through to the seed knob' do

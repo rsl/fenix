@@ -21,19 +21,20 @@ export default class extends Controller {
   }
 
   // Collapse state lives in one cookie the server reads too, so folds render
-  // in the visitor's state and a reload never flashes. The label is the key —
-  // stable section names like "Idea" and "Dimensions" make readable entries.
+  // in the visitor's state and a reload never flashes. The key is the label
+  // scoped by the owning form's data-kit--fold-scope, so section names only
+  // need to be stable within one form, not across the kit.
   persist(open) {
     const folds = this.readFolds()
 
-    folds[this.label] = open ? "open" : "closed"
+    folds[this.key] = open ? "open" : "closed"
     document.cookie = `kit_folds=${encodeURIComponent(JSON.stringify(folds))}; path=/; max-age=31536000; samesite=lax`
   }
 
   // Reconciliation for Turbo's cached snapshots: a cached page paints its
   // pre-toggle state for a frame; the cookie's entry wins where one exists.
   restore() {
-    const stored = this.readFolds()[this.label]
+    const stored = this.readFolds()[this.key]
 
     if (stored) this.apply(stored === "open")
   }
@@ -51,7 +52,18 @@ export default class extends Controller {
     }
   }
 
+  // The scope prefixes the label; absent or empty falls back to the bare
+  // label so standalone folds stay generic.
+  get key() {
+    const scope = this.element.getAttribute("data-kit--fold-scope") || ""
+
+    return scope ? `${scope}:${this.label}` : this.label
+  }
+
+  // The label is the trigger's own text node — the summary span rides the
+  // button too, and its text must never leak into the cookie key.
   get label() {
-    return this.triggerTarget.textContent
+    const text = Array.from(this.triggerTarget.childNodes).find((node) => node.nodeType === Node.TEXT_NODE)
+    return text ? text.textContent.trim() : ""
   }
 }

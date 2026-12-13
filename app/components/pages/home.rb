@@ -26,6 +26,8 @@ module Components
             last_seed: @last_seed,
             fold_states: @fold_states,
             errors: @errors,
+            scope: 't2i',
+            reset_url: '/runs/t2i/reset',
           )
         end
       end

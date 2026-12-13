@@ -176,6 +176,17 @@
     transform: rotate(90deg);
   }
 
+  /* The collapsed face's live summary: mono meta pushed to the right edge. */
+  .kit-fold-summary {
+    margin-left: auto;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .kit-fold-content {
     padding: 0 0.875rem 0.875rem;
     display: grid;
@@ -309,6 +320,7 @@
   .kit-form-actions {
     display: flex;
     justify-content: flex-end;
+    gap: 0.5rem;
   }
 
   /* The primary-button voice: ink-filled, sans. */
@@ -318,6 +330,20 @@
     border-radius: var(--kit-radius);
     background: var(--kit-ink);
     color: var(--kit-canvas);
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* The secondary-button voice beside the primary. */
+  .kit-reset {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: none;
+    color: var(--kit-ink);
     font-family: var(--kit-font-sans);
     font-size: 0.75rem;
     font-weight: 400;

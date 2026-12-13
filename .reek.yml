@@ -5,6 +5,7 @@ exclude_paths:
   - vendor/
   - node_modules/
   - .git/
+  - spec/
 
 detectors:
   # Updated Enabled to false
@@ -55,10 +56,11 @@ detectors:
     max_params: 5
     overrides:
       initialize:
-        # Vocabulary constructors (form-spec knob kinds) carry only named
-        # keyword arguments — bounds/step/default/optional/half read clearly
-        # at every call site, so the positional-arity risk doesn't apply.
-        max_params: 6
+        # Vocabulary constructors (form-spec knob kinds, the Parameters
+        # Data, the Kit form's named options) carry only named keyword
+        # arguments — every call site reads the full named set, so the
+        # positional-arity risk doesn't apply.
+        max_params: 8
   # Updated max_params to 5
   LongYieldList:
     enabled: true

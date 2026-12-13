@@ -44,14 +44,32 @@ module Components
         end
 
         def base_entries
+          identity_entries + sampler_entries + timing_entries
+        end
+
+        def identity_entries
           [
+            { label: 'Model', value: @run.model.tr('_', ' ').capitalize },
             { label: 'Idea', value: @run.base_prompt },
             { label: 'Seed', value: @run.seed },
-            { label: 'Dimensions', value: dimensions },
-            { label: 'CFG', value: @run.params.cfg },
             { label: 'Expander', value: @run.expander_class ? @run.expander_class.tr('_', ' ') : 'none' },
-            { label: 'Created', value: @run.created_at.strftime('%Y-%m-%d %H:%M:%S') },
           ]
+        end
+
+        def sampler_entries
+          params = @run.params
+          [
+            { label: 'Dimensions', value: dimensions },
+            { label: 'Steps', value: params.steps },
+            { label: 'Sampler', value: params.sampler_name.tr('_', ' ').capitalize },
+            { label: 'Scheduler', value: params.scheduler_name.tr('_', ' ').capitalize },
+            { label: 'Shift', value: params.shift },
+            { label: 'CFG', value: params.cfg },
+          ]
+        end
+
+        def timing_entries
+          [label: 'Created', value: @run.created_at.strftime('%Y-%m-%d %H:%M:%S')]
         end
 
         def dimensions = "#{ @run.params.width } × #{ @run.params.height }"

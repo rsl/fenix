@@ -7,18 +7,30 @@ RSpec.describe Comfy::Run::T2I do
     it 'persists a Parameters record and reads it back as the Data' do
       run = described_class.create!(
         base_prompt: 'a lighthouse in fog',
-        params: Comfy::Run::T2I::Parameters.new(width: 832, height: 1216, cfg: 3.5),
+        params: Comfy::Run::T2I::Parameters.new(
+          width: 832, height: 1216, cfg: 3.5,
+          steps: 24, sampler_name: 'euler', scheduler_name: 'karras', shift: 2.5,
+        ),
       )
 
       reloaded = described_class.find(run.id)
       expect(reloaded.params).to be_a(Comfy::Run::T2I::Parameters)
-      expect(reloaded.params.to_h).to eq(width: 832, height: 1216, cfg: 3.5)
+      expect(reloaded.params.to_h).to eq(
+        width: 832, height: 1216, cfg: 3.5,
+        steps: 24, sampler_name: 'euler', scheduler_name: 'karras', shift: 2.5,
+      )
     end
 
     it 'defaults params on a fresh record' do
       run = described_class.new(base_prompt: 'a lighthouse in fog')
 
       expect(run.params).to eq(Comfy::Run::T2I::ParametersCoder.default)
+    end
+
+    it 'refuses unknown parameter keys at the boundary' do
+      expect do
+        Comfy::Run::T2I::Parameters.from_hash(width: 832, height: 1216, cfg: 3.5, surprise: 1)
+      end.to raise_error(ArgumentError, /unknown parameter keys/)
     end
   end
 
@@ -48,7 +60,10 @@ RSpec.describe Comfy::Run::T2I do
     end
 
     it 'carries params and expander toggles' do
-      params = Comfy::Run::T2I::Parameters.new(width: 832, height: 1216, cfg: 3.5)
+      params = Comfy::Run::T2I::Parameters.new(
+        width: 832, height: 1216, cfg: 3.5,
+        steps: 24, sampler_name: 'euler', scheduler_name: 'karras', shift: 2.5,
+      )
       run = described_class.submit!(idea: 'a lighthouse in fog', params: params, expander_class: 'natural_language', expander_depth: 'lean')
 
       expect(run.params).to eq(params)
@@ -82,6 +97,7 @@ RSpec.describe Comfy::Run::T2I do
 
     it 'submits the form vocabulary into a queued run with derived dimensions' do
       run = described_class.submit_from_form!(
+        model: 'krea_2',
         idea: 'a lighthouse in fog',
         expander: 'natural_language',
         depth: 'lean',
@@ -91,24 +107,69 @@ RSpec.describe Comfy::Run::T2I do
 
       expect(run).to be_persisted
       expect(run).to be_queued
+      expect(run.model).to eq('krea_2')
       expect(run.base_prompt).to eq('a lighthouse in fog')
       expect(run.expander_class).to eq('natural_language')
       expect(run.expander_depth).to eq('lean')
       expect(run.params.width).to eq(Comfy::Run::T2I::Dimensions.call('4:5', 2048).first)
       expect(run.params.height).to eq(Comfy::Run::T2I::Dimensions.call('4:5', 2048).last)
-      expect(run.params.cfg).to eq(Comfy::Run::T2I::ParametersCoder.default.cfg)
+      expect(run.params.steps).to eq(Comfy::DiffusionModel::Krea2.preset_values.fetch(:steps))
+      expect(run.params.sampler_name).to eq(Comfy::DiffusionModel::Krea2.preset_values.fetch(:sampler_name))
+      expect(run.params.scheduler_name).to eq(Comfy::DiffusionModel::Krea2.preset_values.fetch(:scheduler_name))
+      expect(run.params.shift).to eq(Comfy::DiffusionModel::Krea2.preset_values.fetch(:shift))
+      expect(run.params.cfg).to eq(Comfy::DiffusionModel::Krea2.preset_values.fetch(:cfg))
+    end
+
+    it 'carries explicit sampler knobs over the preset defaults' do
+      run = described_class.submit_from_form!(
+        model: 'krea_2',
+        idea: 'a lighthouse in fog',
+        steps: '32',
+        sampler: 'dpmpp_2m',
+        scheduler: 'karras',
+        shift: '4.5',
+        cfg: '2.5',
+      )
+
+      expect(run.params.steps).to eq(32)
+      expect(run.params.sampler_name).to eq('dpmpp_2m')
+      expect(run.params.scheduler_name).to eq('karras')
+      expect(run.params.shift).to eq(4.5)
+      expect(run.params.cfg).to eq(2.5)
+    end
+
+    it 'records the chosen model as submitted, never a fallback' do
+      run = described_class.submit_from_form!(idea: 'a lighthouse in fog', model: 'krea_2')
+
+      expect(run.model).to eq('krea_2')
+    end
+
+    it 'bounces a tampered model value on its form key' do
+      invalid = expect_invalid do
+        described_class.submit_from_form!(idea: 'a lighthouse in fog', model: 'flux')
+      end
+
+      expect(Comfy::Run::T2I.form_error_messages(invalid)).to eq(model: 'is not a valid choice')
     end
 
     it 'generates the seed when the knob is blank' do
-      run = described_class.submit_from_form!(idea: 'a lighthouse in fog')
+      run = described_class.submit_from_form!(model: 'krea_2', idea: 'a lighthouse in fog')
 
       expect(run.seed).to match(/\A\d+\z/)
     end
 
     it 'pins the seed when the knob carries one' do
-      run = described_class.submit_from_form!(idea: 'a lighthouse in fog', seed: '18446744073709551615')
+      run = described_class.submit_from_form!(model: 'krea_2', idea: 'a lighthouse in fog', seed: '18446744073709551615')
 
       expect(run.seed).to eq('18446744073709551615')
+    end
+
+    it 'bounces a submit with no model — no default exists' do
+      invalid = expect_invalid do
+        described_class.submit_from_form!(idea: 'a lighthouse in fog')
+      end
+
+      expect(Comfy::Run::T2I.form_error_messages(invalid)).to eq(model: "can't be blank")
     end
 
     it 'bounces a blank idea with the error on the form key' do
@@ -116,7 +177,7 @@ RSpec.describe Comfy::Run::T2I do
         described_class.submit_from_form!(idea: '   ')
       end
 
-      expect(Comfy::Run::T2I.form_error_messages(invalid)).to eq(idea: "can't be blank")
+      expect(Comfy::Run::T2I.form_error_messages(invalid)).to eq(idea: "can't be blank", model: "can't be blank")
     end
 
     it 'bounces a non-numeric pinned seed on the seed key' do
@@ -124,7 +185,7 @@ RSpec.describe Comfy::Run::T2I do
         described_class.submit_from_form!(idea: 'a lighthouse in fog', seed: 'not a number')
       end
 
-      expect(Comfy::Run::T2I.form_error_messages(invalid)).to eq(seed: 'must be a non-negative integer')
+      expect(Comfy::Run::T2I.form_error_messages(invalid)).to eq(model: "can't be blank", seed: 'must be a non-negative integer')
     end
 
     it 'bounces a tampered select value on its form key, not a crash' do

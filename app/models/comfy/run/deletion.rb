@@ -1,0 +1,44 @@
+# The deletion lifecycle: discard classifies by state first (a working
+# run owes the box its completion), then tombstones with discarded_at —
+# children untouched, refs unbroken. Purge is separate, manual, and
+# refuses while any other record still references the run.
+module Comfy
+  class Run
+    module Deletion
+      DISCARDABLE_STATUSES = %w[queued done failed].freeze
+
+      def discardable?
+        DISCARDABLE_STATUSES.include?(status)
+      end
+
+      def discard!
+        unless discardable?
+          raise ArgumentError, "a #{ status } run owes the box its completion; it cannot discard"
+        end
+
+        update!(discarded_at: Time.current)
+      end
+
+      def discarded?
+        discarded_at.present?
+      end
+
+      def purgeable?
+        discarded? && inbound_sources.empty?
+      end
+
+      def purge!
+        raise ArgumentError, 'purge requires a discarded run' unless discarded?
+        raise ArgumentError, 'inbound refs still point at this run' unless inbound_sources.empty?
+
+        destroy!
+      end
+
+      private
+
+      def inbound_sources
+        Comfy::Source.where(ref_gid: to_gid.to_s).where.not(run_id: id)
+      end
+    end
+  end
+end

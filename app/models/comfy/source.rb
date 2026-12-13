@@ -7,5 +7,11 @@ module Comfy
 
     validates :ref_gid, presence: true
     validates :variant, presence: true
+
+    # Refs resolve by the locator, opaque. A discarded target still
+    # resolves — callers ask discarded? rather than getting nil.
+    def resolved_ref
+      GlobalID::Locator.locate(ref_gid)
+    end
   end
 end

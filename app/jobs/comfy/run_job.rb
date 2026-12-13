@@ -110,12 +110,25 @@ module Comfy
         Comfy::Composition::T2I,
         model: model_for(run),
         knobs: { width: run.params.width, height: run.params.height },
-        params: run.params.to_h.excluding(:width, :height).merge(
+        # loras RIDE — the LoraChain dynamic stage reads params[:loras];
+        # only triggers are stripped here (they enter via triggered_prompt).
+        params: run.params.to_h.excluding(:width, :height, :triggers).merge(
           seed: run.seed.to_i,
-          positive_prompt: run.final_prompt,
+          positive_prompt: triggered_prompt(run),
           negative_prompt: '',
         ),
       )
+    end
+
+    # Trigger phrases ride as a mechanical prefix on the positive prompt
+    # — on top of expansion, so the LLM never sees them (chimera's rule,
+    # kept): the prefix joins the final prompt at dispatch, never stored
+    # as the idea.
+    def triggered_prompt(run)
+      phrases = run.params.triggers
+      return run.final_prompt if phrases.empty?
+
+      "#{ phrases.join(', ') }, #{ run.final_prompt }"
     end
 
     def model_for(run)

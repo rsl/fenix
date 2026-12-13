@@ -1,0 +1,82 @@
+# frozen_string_literal: true
+
+require 'rails_helper'
+
+RSpec.describe Comfy::Linker do
+  subject(:graph) do
+    described_class.call(
+      Comfy::Composition::T2I,
+      model: Comfy::DiffusionModel::Krea2,
+      knobs: knobs,
+      params: params,
+    )
+  end
+
+  let(:knobs) { { width: 1024, height: 1024 } }
+  let(:params) do
+    {
+      positive_prompt: 'a lighthouse at dusk',
+      negative_prompt: 'blurry',
+      seed: 42,
+    }
+  end
+
+  it 'keys nodes by stable stage.node ids' do
+    expect(graph.keys).to eq(%w[
+      load.unet load.turbo load.filterbypass load.enhancer load.clip load.vae
+      latent.empty_latent
+      sample.model_sampling sample.encode_positive sample.encode_negative
+      sample.guider sample.noise sample.sampler_select sample.sigmas sample.sample
+      decode.decode
+      save.save
+    ])
+  end
+
+  it 'emits ComfyUI API-format entries' do
+    expect(graph['load.unet']).to eq(
+      class_type: 'UNETLoader',
+      inputs: { unet_name: 'krea 2/raw.safetensors', weight_dtype: 'default' },
+    )
+  end
+
+  it 'resolves consumed ports to wired node ids and output slots' do
+    expect(graph['sample.model_sampling'][:inputs][:model]).to eq(['load.enhancer', 0])
+    expect(graph['sample.encode_positive'][:inputs][:clip]).to eq(['load.clip', 0])
+    expect(graph['decode.decode'][:inputs][:vae]).to eq(['load.vae', 0])
+    expect(graph['save.save'][:inputs][:images]).to eq(['decode.decode', 0])
+  end
+
+  it 'resolves intra-component references inside the stage' do
+    expect(graph['sample.guider'][:inputs][:model]).to eq(['sample.model_sampling', 0])
+    expect(graph['sample.sample'][:inputs][:noise]).to eq(['sample.noise', 0])
+    expect(graph['sample.sample'][:inputs][:latent_image]).to eq(['latent.empty_latent', 0])
+  end
+
+  it 'fills knobs and params, preset underneath the run' do
+    expect(graph['latent.empty_latent'][:inputs]).to include(width: 1024, height: 1024)
+    expect(graph['sample.encode_positive'][:inputs][:text]).to eq('a lighthouse at dusk')
+    expect(graph['sample.guider'][:inputs][:cfg]).to eq(1.0)
+    expect(graph['sample.model_sampling'][:inputs][:shift]).to eq(1.73)
+  end
+
+  it 'lets the run override preset values' do
+    overridden = described_class.call(
+      Comfy::Composition::T2I,
+      model: Comfy::DiffusionModel::Krea2,
+      knobs: knobs,
+      params: params.merge(steps: 30),
+    )
+
+    expect(overridden['sample.sigmas'][:inputs][:steps]).to eq(30)
+  end
+
+  it 'raises on a missing knob or param and on unwired consumption' do
+    expect do
+      described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: { width: 1024 }, params: params)
+    end.to raise_error(ArgumentError, /unknown knob :height/)
+
+    expect do
+      described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs, params: params.except(:seed))
+    end.to raise_error(ArgumentError, /unknown param :seed/)
+  end
+end

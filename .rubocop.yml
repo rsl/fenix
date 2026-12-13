@@ -845,7 +845,10 @@ Layout/FirstArrayElementLineBreak:
   Description: >-
                  Checks for a line break before the first element in a
                  multi-line array.
-  Enabled: false
+  # Divergence from the FA config (which disables this): the bracket style
+  # — opening bracket on its own line, elements under it — is the house
+  # style, so the first element must break too.
+  Enabled: true
   VersionAdded: '0.49'
   AllowMultilineFinalElement: false
 

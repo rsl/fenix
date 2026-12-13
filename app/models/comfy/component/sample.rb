@@ -21,8 +21,8 @@ module Comfy
 
       node :guider, Comfy::Node::CFGGuider,
         model: port(:model, from: :model_sampling),
-        positive: port(:positive, from: :encode_positive),
-        negative: port(:negative, from: :encode_negative),
+        positive: port(:conditioning, from: :encode_positive),
+        negative: port(:conditioning, from: :encode_negative),
         cfg: '{param:cfg}'
 
       node :noise, Comfy::Node::RandomNoise,

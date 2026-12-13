@@ -123,7 +123,6 @@
     font-size: 1.0625rem;
     font-weight: 800;
     line-height: 1;
-    letter-spacing: 0.02em;
     text-transform: uppercase;
     color: var(--kit-ink);
   }
@@ -153,7 +152,6 @@
     font-size: 0.875rem;
     font-weight: 700;
     line-height: 1;
-    letter-spacing: 0.05em;
     text-transform: uppercase;
     color: var(--kit-ink);
     text-align: left;
@@ -202,13 +200,12 @@
     grid-column: auto;
   }
 
-  /* The field-label voice: Space Mono caps, tracked, muted. */
+  /* The field-label voice: Space Mono caps, muted. */
   .kit-knob-label {
     font-family: var(--kit-font-display);
     font-size: 0.8125rem;
     font-weight: 400;
     line-height: 1;
-    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--kit-ink-muted);
   }
@@ -219,7 +216,6 @@
     font-size: 0.6875rem;
     font-weight: 400;
     line-height: 1;
-    letter-spacing: 0;
     text-transform: lowercase;
     color: var(--kit-ink-muted);
   }
@@ -315,18 +311,88 @@
     justify-content: flex-end;
   }
 
-  /* The primary-button voice: ink-filled, Space Mono, wide-tracked. */
+  /* The primary-button voice: ink-filled, sans. */
   .kit-submit {
     padding: 0.5rem 1rem;
     border: 1px solid var(--kit-ink);
     border-radius: var(--kit-radius);
     background: var(--kit-ink);
     color: var(--kit-canvas);
-    font-family: var(--kit-font-display);
+    font-family: var(--kit-font-sans);
     font-size: 0.75rem;
     font-weight: 400;
     line-height: 1;
-    letter-spacing: 0.15em;
     cursor: pointer;
+  }
+
+  /* The field error voice: small mono in the deep clay tone. */
+  .kit-knob-error {
+    margin: 0.25rem 0 0;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-accent-deep);
+  }
+
+  /* The status chip: sans caps on a hairline; tone modifiers color it. */
+  .kit-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-badge-active {
+    color: var(--kit-accent-deep);
+    border-color: var(--kit-accent-pale);
+  }
+
+  .kit-badge-done {
+    color: var(--kit-sage-deep);
+    border-color: var(--kit-sage);
+  }
+
+  .kit-badge-failed {
+    color: var(--kit-accent-deep);
+    border-color: var(--kit-accent-deep);
+  }
+
+  /* The label/value list: rows collapse their borders like the folds. */
+  .kit-details {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kit-details-row {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: 0 0.75rem;
+    padding: 0.5rem 0.875rem;
+    background: var(--kit-surface);
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  .kit-details-row + .kit-details-row {
+    margin-top: -1px;
+  }
+
+  .kit-details-label {
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--kit-ink-muted);
+    padding-top: 0.125rem;
+  }
+
+  .kit-details-value {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--kit-ink);
+    overflow-wrap: anywhere;
   }
 }

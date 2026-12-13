@@ -14,6 +14,7 @@ Naming note: the build plan says `Kit::`; the constants spell `Components::Kit::
 - **Closed contracts.** Explicit keyword props only — no `**args`, no raw HTML slots, no `render` of anything outside the kit. Unknown prop or unknown kind raises `ArgumentError` at render time.
 - **Zero Tailwind utilities anywhere**, kit internals included. All styling is component classes named for their kit component (`.kit-knob`, `.kit-fold`…) defined once in `app/assets/stylesheets/kit.css` under `@layer components`. Design tokens are CSS custom properties in `:root`. Phlex markup carries class names only.
 - **Stimulus toggles, never styles.** Controllers toggle component classes or `hidden`, set `aria-*`, and otherwise never invent styles inline. Controllers are co-located with their component under `app/javascript/controllers/kit/` and are part of the component's definition.
+- **A live form carries its CSRF token.** The kit renders the raw form tag, which gets no token for free — when `url:` is present, `Form` emits the hidden `authenticity_token` input itself.
 - **One component, one name, one behavior.** Differences between renderers are sibling files (kind classes), never parts or variants.
 - **Specs name kinds, never components.** `Comfy::FormSpec` declares knobs as kinds (text/number/select/seed) from a closed vocabulary; `Components::Kit::Knob` owns the per-kind rendering. Pages never map spec to components by hand — `Components::Kit::Form` is the only spec consumer.
 - **Labels are derived.** Knob and option labels humanize the key (`underscored_key` → "Underscored key"); a spec never stores presentation strings for them.
@@ -32,12 +33,30 @@ Collapsible section. Props: `label:`, `open:` (default false). Renders `kit-fold
 One labeled field. Props: `knob:` (a `Comfy::FormSpec::Knob` kind instance), `value:` (may be nil), `name:` (flat field name — the spec guarantees key uniqueness). Dispatches per kind: `:text` → textarea (`rows:`, default 2 when the spec gives none) or text input; `:number` → number input from `knob.bounds` and `knob.step`; `:select` → select from `knob.options`, options humanized. Blank values fall back to the knob's default (number/select); an optional knob is marked in the label (`kit-knob-optional`). Unknown kind → `ArgumentError`.
 
 ### `Components::Kit::Form`
-The only consumer of a form spec. Props: `spec:` (a frozen `Comfy::FormSpec`), `values:` (Hash, default `{}`), `url:` (String or nil, default nil). Each spec group renders as a Fold; each knob as a Knob with `name` = the knob key. Submit button renders only when `url:` is present.
+The only consumer of a form spec. Props: `spec:` (a frozen `Comfy::FormSpec`), `values:` (Hash, default `{}`), `url:` (String or nil, default nil), `errors:` (Hash keyed by knob key, default `{}`), plus the pass-throughs `last_seed:` and `fold_states:`. Each spec group renders as a Fold; each knob as a Knob with `name` = the knob key. Submit button renders only when `url:` is present; an entry in `errors:` renders the error note under that knob.
+
+### `Components::Kit::Knob` (error note)
+Added with the submission seam: prop `error:` (String or nil) — when present, renders `kit-knob-error` (small mono, deep clay) under the control. The form feeds it from its `errors:` prop; the bounced-submit re-render is the consumer.
+
+### `Components::Kit::Badge`
+A status chip. Props: `label:`, `tone:` (`:neutral` default; `:active`, `:done`, `:failed`) — unknown tone raises. Renders `kit-badge` with the tone modifier class. Mapping a domain state onto a tone is the page's job, never the kit's.
+
+### `Components::Kit::Details`
+The read-side companion to the form — a label/value list for a record's facts. Props: `entries:` (array of `{ label:, value: }` hashes). Renders `kit-details` rows collapsing their borders.
 
 ## Future components (proposed, not built)
 
-### Lightbox (proposed contract, phase 4)
+### Fold summary (proposed contract, phase 5)
+The Settings mega fold's collapsed face carries a live summary line (chimera's merged "4:5 · 2048 · 20 steps" voice): `Fold` gains an optional `summary:` prop rendered as a muted meta line on the trigger, after the label. The page computes the summary from its own state; the kit renders it verbatim.
+
+### LoRA chip cell (proposed contract, phase 7)
+A chip cell for one user LoRA: active checkbox, name, inline strength field with −/step/+ meter strip, confirm-gated × removal. Not a Knob kind — a sibling kit component (`Kit::ChipCell` or named at build time) rendered in a list by a LoRA-specific page piece. Arrives with the loose-LoRA phase; mixes/triggers are a later proposal.
+
+### Toggle cell (proposed contract, phase 8)
+The post-processing pattern: a cell with an `_on`-style toggle (hidden off field + checkbox), a clickable title that flips it, and the stage's knobs inline; the cell dims when off. Kit piece name to be proposed at build time. Dither nests into the post fold's body ("one print-finishing zone").
+
+### Lightbox (proposed contract, phase 9)
 
 Opening an image — lightbox or a fresh window — serves the **original stored bytes at natural size**. The browser displays them 1:1; the app never substitutes a scaled or fit-to-viewport render for the full image. Fit-to-box, aspect-true variants are for cards, rails, and grids — previews, never the destination. A run's outputs always have an exact full-size URL.
 
-None proposed yet beyond the lightbox. Phase 4 will need the run-shaped pieces — run card, rail — and probably stack/container primitives; each gets proposed here with its contract when its first real consumer exists, per the no-premature-generalization law.
+None proposed yet beyond the above. Phase 9 (workspace, lightbox) will need the run-shaped pieces — run card, rail — and probably stack/container primitives; each gets proposed here with its contract when its first real consumer exists, per the no-premature-generalization law.

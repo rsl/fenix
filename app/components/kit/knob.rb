@@ -5,18 +5,20 @@ module Components
     class Knob < Base
       def self.humanize(value) = value.to_s.tr('_', ' ').capitalize
 
-      def initialize(knob:, value:, name:, last_seed: nil)
+      def initialize(knob:, value:, name:, last_seed: nil, error: nil)
         super()
         @knob = knob
         @value = value
         @name = name
         @last_seed = last_seed
+        @error = error
       end
 
       def view_template
         div(class: knob_classes) do
           render_label
           render_control
+          p(class: 'kit-knob-error') { @error } if @error
         end
       end
 

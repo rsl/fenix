@@ -4,21 +4,28 @@ module Components
   module Pages
     # Pages compose kit components into full documents; controllers render
     # them directly. The home page: the shell, the t2i form, the visitor's
-    # fold state and the last-seed affordance.
+    # fold state and the last-seed affordance. On a bounced submit the
+    # controller re-renders it with the visitor's values, the errors under
+    # their knobs, and the submit wired.
     class Home < Base
-      def initialize(last_seed:, fold_states:)
+      def initialize(last_seed:, fold_states:, url: nil, values: {}, errors: {})
         super()
         @last_seed = last_seed
         @fold_states = fold_states
+        @url = url
+        @values = values
+        @errors = errors
       end
 
       def view_template
         render Components::Kit::PageShell.new(title: 'Fenix') do
           render Components::Kit::Form.new(
             spec: Comfy::FormSpec::T2I,
-            values: {},
+            values: @values,
+            url: @url,
             last_seed: @last_seed,
             fold_states: @fold_states,
+            errors: @errors,
           )
         end
       end

@@ -18,6 +18,12 @@
 
 # Ignore pidfiles, but keep the directory.
 /tmp/pids/*
+
+# Machine-local agent notes: plans (the build plan), session state, personal.
+/.agent-notes/plans/
+/.agent-notes/sessions/
+/.agent-notes/local/
+/.agent-notes/personal/
 !/tmp/pids/
 !/tmp/pids/.keep
 

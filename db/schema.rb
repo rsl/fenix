@@ -10,9 +10,44 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_163153) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
+
+  create_table "comfy_outputs", force: :cascade do |t|
+    t.bigint "run_id", null: false
+    t.string "variant", null: false
+    t.string "node_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["run_id"], name: "index_comfy_outputs_on_run_id_and_variant"
+  end
+
+  create_table "comfy_runs", force: :cascade do |t|
+    t.string "type", null: false
+    t.string "status", default: "queued", null: false
+    t.text "status_reason"
+    t.string "prompt_id"
+    t.string "seed"
+    t.jsonb "params"
+    t.text "base_prompt"
+    t.text "expanded_prompt"
+    t.text "negative_prompt"
+    t.string "expander_class"
+    t.string "expander_depth"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status"], name: "index_comfy_runs_on_status"
+  end
+
+  create_table "comfy_sources", force: :cascade do |t|
+    t.bigint "run_id", null: false
+    t.string "ref_gid", null: false
+    t.string "variant", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["run_id"], name: "index_comfy_sources_on_run_id_and_variant"
+  end
 
   create_table "good_job_batches", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
@@ -132,4 +167,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_163153) do
     t.index ["scheduled_at", "queue_name"], name: "index_good_jobs_on_scheduled_at_and_queue_name"
     t.index ["scheduled_at"], name: "index_good_jobs_on_scheduled_at", where: "(finished_at IS NULL)"
   end
+
+  create_table "pipeline_breakers", force: :cascade do |t|
+    t.string "endpoint", null: false
+    t.integer "consecutive_failures", default: 0, null: false
+    t.datetime "tripped_at"
+    t.text "last_reason"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["endpoint"], name: "index_pipeline_breakers_on_endpoint", unique: true
+  end
+
+  add_foreign_key "comfy_outputs", "comfy_runs", column: "run_id"
+  add_foreign_key "comfy_sources", "comfy_runs", column: "run_id"
 end

@@ -3,11 +3,11 @@
 require 'rails_helper'
 
 RSpec.describe 'Submitting a t2i run', type: :request do
-  it 'lands a queued run and redirects to its show surface' do
+  it 'lands a queued run and returns to the workspace — the rail picks it up live' do
     post '/runs/t2i', params: { model: 'krea_2', idea: 'a lighthouse in fog', expander: 'natural_language', depth: 'lean', aspect: '4:5', resolution: '2048' }
 
     run = Comfy::Run::T2I.order(:id).last
-    expect(response).to redirect_to(run_path(run))
+    expect(response).to redirect_to(t2i_path)
     expect(run).to be_queued
     expect(run.model).to eq('krea_2')
     expect(run.base_prompt).to eq('a lighthouse in fog')
@@ -36,7 +36,7 @@ RSpec.describe 'Submitting a t2i run', type: :request do
     post '/runs/t2i', params: { model: 'krea_2', idea: 'a lighthouse in fog', surprise: 'nope' }
 
     run = Comfy::Run::T2I.order(:id).last
-    expect(response).to redirect_to(run_path(run))
+    expect(response).to redirect_to(t2i_path)
     expect(run.base_prompt).to eq('a lighthouse in fog')
   end
 
@@ -48,7 +48,7 @@ RSpec.describe 'Submitting a t2i run', type: :request do
 
   it 'persists the submitted settings across a reload' do
     post '/runs/t2i', params: { model: 'krea_2', idea: 'a lighthouse in fog', sampler: 'dpmpp_2m', cfg: '2.5' }
-    get '/'
+    get '/t2i'
 
     expect(response.body).to include('dpmpp_2m" selected')
     expect(response.body).to include('name="cfg" id="knob_cfg" value="2.5"')
@@ -56,7 +56,7 @@ RSpec.describe 'Submitting a t2i run', type: :request do
 
   it 'keeps the settings in the session even when the submit bounces' do
     post '/runs/t2i', params: { idea: '   ', sampler: 'dpmpp_2m' }
-    get '/'
+    get '/t2i'
 
     expect(response.body).to include('dpmpp_2m')
   end
@@ -65,9 +65,9 @@ RSpec.describe 'Submitting a t2i run', type: :request do
     patch '/runs/t2i', params: { model: 'krea_2', idea: 'half-typed idea', steps: '42' }
     post '/runs/t2i/reset'
 
-    expect(response).to redirect_to(root_path)
+    expect(response).to redirect_to(t2i_path)
 
-    get '/'
+    get '/t2i'
     expect(response.body).not_to include('half-typed idea')
     expect(response.body).to include('name="steps" id="knob_steps" value="20"')
   end
@@ -77,7 +77,7 @@ RSpec.describe 'Submitting a t2i run', type: :request do
 
     expect(response).to have_http_status(:no_content)
 
-    get '/'
+    get '/t2i'
     expect(response.body).to include('name="steps" id="knob_steps" value="42"')
     expect(response.body).to include('half-typed idea')
   end
@@ -99,7 +99,7 @@ RSpec.describe 'Submitting a t2i run', type: :request do
       model: 'krea_2', idea: 'a lighthouse in fog',
       loras: { 'krea 2/style/skeel.safetensors' => { active: 'true', strength: '0.8' } },
     }
-    get '/'
+    get '/t2i'
 
     expect(response.body).to include('kit-lora-cell')
     expect(response.body).to include('loras[krea 2/style/skeel.safetensors][active]')

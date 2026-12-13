@@ -20,6 +20,15 @@ class ApplicationController < ActionController::Base
     @last_seed ||= Comfy::Run.order(id: :desc).pick(:seed)
   end
 
+  # The rail's runs, newest first — eager-loading each run's outputs so
+  # the thumbnail mapping stays one query per table. Shared by every
+  # surface that shows the rail.
+  # :reek:UtilityFunction -- a shared lookup, deliberately on the base
+  # controller so every surface reaches it as plain `rail_runs`.
+  def rail_runs
+    Comfy::Run.order(id: :desc).limit(10).includes(:outputs)
+  end
+
   private
 
   # Tolerates raw and percent-encoded cookie values — the JS writer

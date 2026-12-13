@@ -65,7 +65,6 @@
   --kit-font-sans: "Bricolage Grotesque", system-ui, sans-serif;
   --kit-font-display: "Space Mono", ui-monospace, monospace;
   --kit-radius: 2px;
-  --kit-measure: 40rem;
   --kit-step: 1.25rem;
 }
 
@@ -101,9 +100,11 @@
 
   .kit-shell-header,
   .kit-shell-main {
-    max-width: var(--kit-measure);
+    /* Full width — the workspace is an app surface, not a reading
+       column (rsl 2026-12-13); the measure cap is gone. */
+    max-width: none;
     margin-inline: auto;
-    padding-inline: 1.5rem;
+    padding-inline: 2rem;
   }
 
   .kit-shell-header {
@@ -653,5 +654,235 @@
     font-family: var(--kit-font-display);
     font-size: 0.75rem;
     color: var(--kit-accent-deep);
+  }
+
+  /* The workspace's two regions: the run rail beside the form. The rail
+     is a fixed-width column on wide screens, stacked above on narrow. */
+  .kit-rail-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 60rem) {
+    .kit-rail-layout {
+      grid-template-columns: minmax(0, 1fr) 18rem;
+    }
+  }
+
+  .kit-rail-layout-aside {
+    position: relative;
+  }
+
+  .kit-run-rail {
+    display: block;
+  }
+
+  .kit-run-rail-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--kit-line);
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .kit-run-rail-thumb {
+    width: 3rem;
+    height: 3rem;
+    flex: none;
+    border-radius: var(--kit-radius);
+    object-fit: cover;
+    background: var(--kit-surface);
+  }
+
+  .kit-run-rail-thumb-empty {
+    display: block;
+    border: 1px solid var(--kit-line);
+  }
+
+  .kit-run-rail-row:first-child {
+    border-top: 1px solid var(--kit-line);
+  }
+
+  .kit-run-rail-row:hover {
+    background: var(--kit-surface);
+  }
+
+  .kit-run-rail-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--kit-font-sans);
+    font-size: 0.8125rem;
+    color: var(--kit-ink);
+  }
+
+  .kit-run-rail-duration {
+    font-family: var(--kit-font-display);
+    font-size: 0.6875rem;
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-run-rail-empty {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-ink-muted);
+  }
+
+  /* The lightbox (chimera's shape, rsl 2026-12-13): the page shows
+     through a shaded ink overlay; the image floats centered on the
+     shade — no white pane — with chevron arrows flanking it; the facts
+     sidebar is the one solid card, docked full-height right, the close
+     chip on its corner. The dialog element owns modality and ESC. */
+  .kit-lightbox {
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    width: 100vw;
+    height: 100vh;
+    max-width: none;
+    max-height: none;
+  }
+
+  .kit-lightbox::backdrop {
+    background: color-mix(in srgb, var(--kit-ink) 72%, transparent);
+  }
+
+  .kit-lightbox-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    box-sizing: border-box;
+    position: relative;
+  }
+
+  @media (max-width: 48rem) {
+    .kit-lightbox-inner {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      overflow-y: auto;
+    }
+  }
+
+  .kit-lightbox-viewer {
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem;
+  }
+
+  .kit-lightbox-stage {
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .kit-lightbox-figure {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .kit-lightbox-image {
+    max-width: calc(100vw - 24rem);
+    max-height: calc(100vh - 2rem);
+    object-fit: contain;
+    display: block;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  @media (max-width: 48rem) {
+    .kit-lightbox-image {
+      max-width: calc(100vw - 2rem);
+    }
+  }
+
+  .kit-lightbox-empty {
+    margin: 0;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-canvas);
+  }
+
+  .kit-lightbox-nav {
+    align-self: center;
+    z-index: 1;
+    width: 3rem;
+    height: 4rem;
+    border: none;
+    background: transparent;
+    font-size: 2.25rem;
+    line-height: 1;
+    color: color-mix(in srgb, var(--kit-canvas) 70%, transparent);
+    cursor: pointer;
+  }
+
+  .kit-lightbox-nav:hover {
+    color: var(--kit-canvas);
+  }
+
+  .kit-lightbox-nav:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .kit-lightbox-nav-prev {
+    justify-self: start;
+  }
+
+  .kit-lightbox-nav-next {
+    justify-self: end;
+  }
+
+  .kit-lightbox-sidebar {
+    display: grid;
+    gap: 1rem;
+    align-content: start;
+    overflow-y: auto;
+    min-height: 0;
+    background: var(--kit-surface);
+    border-left: 1px solid var(--kit-line);
+    padding: 1.25rem;
+  }
+
+  .kit-lightbox-sidebar .kit-badge {
+    justify-self: start;
+  }
+
+  .kit-lightbox-close {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.75rem;
+    z-index: 1;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lightbox-close:hover {
+    color: var(--kit-ink);
   }
 }

@@ -24,8 +24,19 @@ default: &default
 
 
 development:
-  <<: *default
-  database: fenix_development
+  # Named, not the bare unnamed shape: mixing a bare database key with a
+  # named sibling makes Rails treat the whole block as one primary and
+  # silently drop the sibling.
+  primary: &primary_development
+    <<: *default
+    database: fenix_development
+
+  # The rail's live path crosses the process boundary — the jobs process
+  # broadcasts stage signals, the async adapter is same-process only — so
+  # cable runs solid_cable in dev too, on its own database.
+  cable:
+    <<: *primary_development
+    database: fenix_development_cable
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.

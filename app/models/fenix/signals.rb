@@ -1,17 +1,27 @@
 # Stage-boundary signals: workers publish facts, never markup — the
 # channel layer reloads surfaces from the record, which is the truth.
-# One stream per run; the message carries only the stage name.
+# Two streams: one per run (the run's own surfaces) and the rail stream
+# (the workspace's run rail — any stage change of any run is one fact).
 module Fenix
   module Signals
+    RAIL_STREAM = 'runs:rail'
+
     class << self
       def broadcast_stage(run)
-        broadcast_stream(run, stage: run.status)
+        broadcast_stream(stream_for(run), stage: run.status)
+        broadcast_stream(RAIL_STREAM, changed: run.id)
+      end
+
+      # A run entering the world — the rail learns a new row exists.
+      # Not a stage transition, so it rides its own entry point.
+      def broadcast_rail(run)
+        broadcast_stream(RAIL_STREAM, changed: run.id)
       end
 
       private
 
-      def broadcast_stream(run, payload)
-        ActionCable.server.broadcast(stream_for(run), payload)
+      def broadcast_stream(stream, payload)
+        ActionCable.server.broadcast(stream, payload)
       end
 
       def stream_for(run)

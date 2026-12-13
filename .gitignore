@@ -24,6 +24,7 @@
 /.agent-notes/sessions/
 /.agent-notes/local/
 /.agent-notes/personal/
+/.agent-notes/handoff-*.md
 !/tmp/pids/
 !/tmp/pids/.keep
 

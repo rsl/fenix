@@ -116,7 +116,10 @@ detectors:
     - s3
   UncommunicativeModuleName:
     enabled: true
-    exclude: []
+    exclude:
+    # Diffusion model subclasses carry their real-world names (Krea2,
+    # Flux2, Chroma1) — digit-ending names are the norm there.
+    - Comfy::DiffusionModel
     reject:
     - "/^.$/"
     - "/[0-9]$/"

@@ -22,4 +22,6 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   # same names so the graph reads one way everywhere.
   inflect.acronym "CLIP"
   inflect.acronym "VAE"
+  inflect.acronym "UNET"
+  inflect.acronym "CFG"
 end

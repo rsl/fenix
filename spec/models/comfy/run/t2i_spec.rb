@@ -31,4 +31,44 @@ RSpec.describe Comfy::Run::T2I do
       expect(run.errors[:base_prompt]).to be_present
     end
   end
+
+  describe '.submit!' do
+    it 'turns an idea into a queued run' do
+      run = described_class.submit!(idea: 'a lighthouse in fog')
+
+      expect(run).to be_persisted
+      expect(run).to be_queued
+      expect(run.base_prompt).to eq('a lighthouse in fog')
+    end
+
+    it 'bounces a blank idea' do
+      expect do
+        described_class.submit!(idea: '   ')
+      end.to raise_error(ActiveRecord::RecordInvalid, /Base prompt can't be blank/)
+    end
+
+    it 'carries params and expander toggles' do
+      params = Comfy::Run::T2I::Parameters.new(width: 832, height: 1216, cfg: 3.5)
+      run = described_class.submit!(idea: 'a lighthouse in fog', params: params, expander_class: 'natural_language', expander_depth: 'lean')
+
+      expect(run.params).to eq(params)
+      expect(run.expander_class).to eq('natural_language')
+      expect(run.expander_depth).to eq('lean')
+    end
+  end
+
+  describe 'seed' do
+    it 'is generated at submit, a decimal string in the ComfyUI range' do
+      run = described_class.submit!(idea: 'a lighthouse in fog')
+
+      expect(run.seed).to match(/\A\d+\z/)
+      expect(run.seed.to_i).to be_between(0, 2**64 - 1)
+    end
+
+    it 'stores the exact string the record used, past the bigint edge' do
+      run = described_class.submit!(idea: 'a lighthouse in fog', seed: '18446744073709551615')
+
+      expect(run.reload.seed).to eq('18446744073709551615')
+    end
+  end
 end

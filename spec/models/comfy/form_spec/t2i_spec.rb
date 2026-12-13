@@ -19,7 +19,7 @@ RSpec.describe Comfy::FormSpec::T2I do
     expect(spec.find(:idea)).to have_attributes(kind: :text, rows: 4, half: false)
     expect(spec.find(:expander)).to have_attributes(
       kind: :select,
-      options: %i[natural_language tags ideogram],
+      options: %i[none natural_language tags ideogram],
       default: :natural_language,
       half: true,
     )

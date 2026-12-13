@@ -27,8 +27,8 @@ RSpec.describe Components::Kit::Knob do
     select = Nokogiri::HTML.fragment(knob.call).at('select')
 
     expect(select['name']).to eq('expander')
-    expect(select.css('option').map { |option| option['value'] }).to eq(%w[natural_language tags ideogram])
-    expect(select.css('option').map(&:text)).to eq(['Natural language', 'Tags', 'Ideogram'])
+    expect(select.css('option').map { |option| option['value'] }).to eq(%w[none natural_language tags ideogram])
+    expect(select.css('option').map(&:text)).to eq(['None', 'Natural language', 'Tags', 'Ideogram'])
     expect(select.at('option[selected]')['value']).to eq('natural_language')
   end
 

@@ -24,4 +24,6 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "VAE"
   inflect.acronym "UNET"
   inflect.acronym "CFG"
+  # The expansion strategies' namespace — LLM, not Llm.
+  inflect.acronym "LLM"
 end

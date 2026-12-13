@@ -19,7 +19,7 @@ module Comfy
 
     group :prompt, label: 'Prompt', open: true do
       text :idea, rows: 4
-      select :expander, options: %i[natural_language tags ideogram], default: :natural_language, half: true
+      select :expander, options: %i[none natural_language tags ideogram], default: :natural_language, half: true
       select :depth, options: %i[lean robust], default: :lean, half: true
     end
 

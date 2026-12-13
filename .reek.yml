@@ -13,7 +13,10 @@ detectors:
     exclude: []
   BooleanParameter:
     enabled: true
-    exclude: []
+    exclude:
+    # The form spec is declarative: open groups and optional knobs are
+    # vocabulary, not behavior flags.
+    - Comfy::FormSpec
   ClassVariable:
     enabled: true
     exclude: []

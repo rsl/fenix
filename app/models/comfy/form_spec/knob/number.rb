@@ -1,0 +1,24 @@
+# The number knob: a bounded, stepped numeric input. A required knob
+# carries a default; an optional one may be left blank (the seed override).
+module Comfy
+  class FormSpec
+    class Knob
+      class Number < Knob
+        attr_reader :bounds, :step, :default
+
+        def self.kind = :number
+
+        def initialize(key:, bounds:, step:, default: nil, optional: false)
+          super(key: key, optional: optional)
+          @bounds = bounds
+          @step = step
+          @default = default
+          fail_with 'step must be positive' if step <= 0
+          fail_with 'default must sit within bounds' if default && !bounds.cover?(default)
+          fail_with 'a required knob needs a default' if default.blank? && !optional
+          freeze
+        end
+      end
+    end
+  end
+end

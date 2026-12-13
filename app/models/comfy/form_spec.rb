@@ -1,0 +1,62 @@
+# Comfy::FormSpec declares, per composition, what the run form shows and
+# collects: ordered groups of knobs, each knob one kind from a closed
+# vocabulary. Presentation only — Kit::Form is the only consumer. Unknown
+# kinds and duplicate keys raise at definition.
+module Comfy
+  class FormSpec
+    attr_reader :groups
+
+    def self.define(&block)
+      spec = new
+      spec.instance_eval(&block)
+      spec.validate
+      spec.freeze
+    end
+
+    def initialize
+      @groups = []
+    end
+
+    def group(key, label:, open: false, &block)
+      group = Group.new(key: key, label: label, open: open)
+      groups << group
+      @current = group
+      block.call
+      @current = nil
+      nil
+    end
+
+    def text(key, **attributes)
+      current.add(Knob::Text.new(key: key, **attributes))
+    end
+
+    def number(key, **attributes)
+      current.add(Knob::Number.new(key: key, **attributes))
+    end
+
+    def select(key, **attributes)
+      current.add(Knob::Select.new(key: key, **attributes))
+    end
+
+    def find(key)
+      groups.flat_map(&:knobs).detect { |knob| knob.key == key }
+    end
+
+    def validate
+      keys = groups.flat_map(&:knobs).map(&:key)
+      duplicates = keys.tally.select { |_key, count| count > 1 }.keys
+      raise ArgumentError, "duplicate knob keys: #{ duplicates.join(', ') }" if duplicates.any?
+    end
+
+    def freeze
+      groups.each(&:freeze)
+      super
+    end
+
+    private
+
+    def current
+      @current || raise(ArgumentError, 'knobs must be declared inside a group')
+    end
+  end
+end

@@ -66,9 +66,6 @@ RSpec.describe 'Phase 1 — domain core' do
     expect(run.reload).to be_discarded
     expect(Comfy::Output.where(run_id: run.id)).to exist
 
-    expect { run.reload.purge! }
-      .to raise_error(ArgumentError, /purge requires a discarded run/)
-
     other = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
     other.sources.create!(ref_gid: run.to_gid.to_s, variant: 'input')
 
@@ -80,6 +77,14 @@ RSpec.describe 'Phase 1 — domain core' do
     run.reload.purge!
     expect(Comfy::Run.exists?(run.id)).to be(false)
     expect(Comfy::Output.where(run_id: run.id)).not_to exist
+  end
+
+  it 'refuses to purge a run that was never discarded' do
+    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+
+    expect { run.purge! }
+      .to raise_error(ArgumentError, /purge requires a discarded run/)
+    expect(Comfy::Run.exists?(run.id)).to be(true)
   end
 
   it 'refuses to discard a run that owes the box its completion' do

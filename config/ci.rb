@@ -5,4 +5,5 @@ CI.run do
 
   step "Style: Ruby", "bin/rubocop"
   step "Smells: Ruby", "bundle exec reek --force-exclusion"
+  step "Tests", "bundle exec rspec"
 end

@@ -39,9 +39,14 @@ appear in code, docs, or the log:
 
 ## Laws
 
-- **Restart discipline.** Any Ruby change → restart before trusting the
-  app. jsonb-shape changes break long-lived workers even without a
-  migration. Prefer rail-empty moments for restarts.
+- **Restart what the reloader can't reach** — `config/initializers/**`
+  and boot-time config boot once and never reload, and the jobs process
+  runs with reloading off by design (`FENIX_JOBS` marker in
+  `config/environments/development.rb`), so changes to code it executes
+  need a worker restart (jsonb-shape changes break long-lived workers
+  even without a migration). App-code changes under `app/**` are the web
+  reloader's job — no restart ritual. Prefer rail-empty moments for
+  worker restarts.
 - **Debugging posture.** When the app shows something wrong, the first
   hypothesis is our code — never stale-cache, never "the framework
   changed," never "perhaps the browser." Restart to rule staleness out
@@ -75,9 +80,11 @@ appear in code, docs, or the log:
   report only if our contract broke. Rails' own behavior (STI
   stamping, GlobalID round-trips, table-name inference) is verified by
   Rails' suite, not ours.
-- **Views render `Kit::` components and nothing else** (once the kit
-  exists). Fail fast: an inexpressible need is a kit-extension event,
-  never an inline workaround.
+- **Pages render kit components and nothing else** — pages are
+  `Components::Pages::*` under `app/components/pages/`, composing the kit
+  (`Components::Kit::*` under `app/components/kit/`; binding styleguide
+  in `.agent-notes/design/kit-binding.md`). Fail fast: an inexpressible
+  need is a kit-extension event, never an inline workaround.
 
 ## Toolchain gotchas
 

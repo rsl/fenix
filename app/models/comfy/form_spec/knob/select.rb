@@ -7,8 +7,8 @@ module Comfy
 
         def self.kind = :select
 
-        def initialize(key:, options:, default:, optional: false)
-          super(key: key, optional: optional)
+        def initialize(key:, options:, default:, optional: false, half: false)
+          super(key: key, optional: optional, half: half)
           @options = options
           @default = default
           fail_with 'options must be a non-empty array' if options.blank?

@@ -1,0 +1,332 @@
+/* Kit component classes — the only styling layer; Phlex markup names these, nothing else.
+   Wired into the build by app/assets/tailwind/application.css importing this file.
+
+   The design language is chimera's (the prior app), re-expressed as fenix's own
+   token architecture: warm paper ground (plaster/card/line), ink chrome, the clay
+   accent channel plus the sage and powder channels from chimera's three-intensity
+   RGB palette, Space Mono for labels/meta/buttons and Bricolage Grotesque for
+   structural type and body — both self-hosted (app/assets/fonts, chimera's
+   woff2 files) and declared below. */
+
+/* Webfonts — chimera's self-hosted faces, same declarations. The woff2
+   files live in app/assets/fonts (copied from chimera's app/assets/fonts). */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 500 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("bricolage-grotesque-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("space-mono-400-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("space-mono-700-latin.woff2") format("woff2");
+}
+
+/* Kit design tokens: one accent channel, one ink scale, a fixed spacing step. */
+:root {
+  color-scheme: light;
+  /* Ground and structure — chimera's warm paper. */
+  --kit-canvas: #f4f2ec;
+  --kit-surface: #fbfaf6;
+  --kit-ink: #33352f;
+  --kit-ink-muted: #6f7068;
+  /* Decorative-only in chimera: readable text never rides this. */
+  --kit-faint: #a9a99e;
+  --kit-line: #e2dfd4;
+  /* The inset control tone — chimera's seed buttons and micro-removes. */
+  --kit-inset: #f2f0e9;
+  /* The clay family — the warm accent channel (pale/saturated/electric). */
+  --kit-accent: #c96b50;
+  --kit-accent-deep: #a13327;
+  --kit-accent-pale: #d99a85;
+  --kit-accent-electric: #e05a3a;
+  /* The sage and powder channels — the rest of the three-intensity palette. */
+  --kit-sage: #8fbfa0;
+  --kit-sage-deep: #4a9e6b;
+  --kit-sage-electric: #2eb86d;
+  --kit-powder: #a3b8d9;
+  --kit-powder-deep: #7a95c2;
+  --kit-powder-electric: #4f7fff;
+  /* Type voices. The webfont names lead so the kit picks them up the moment
+     @font-face lands; today these resolve to the system equivalents. */
+  --kit-font-sans: "Bricolage Grotesque", system-ui, sans-serif;
+  --kit-font-display: "Space Mono", ui-monospace, monospace;
+  --kit-radius: 2px;
+  --kit-measure: 40rem;
+  --kit-step: 1.25rem;
+}
+
+/* Kit component classes. */
+@layer components {
+  .kit-shell {
+    min-height: 100vh;
+    background: var(--kit-canvas);
+    color: var(--kit-ink);
+    font-family: var(--kit-font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* The scanline aperture — chimera's page ground, carried verbatim:
+     faint horizontal R/G/B lines over a 6px cycle. */
+  .kit-shell::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+    opacity: 0.5;
+    background-image: repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--kit-accent-electric) 3.5%, transparent) 0 1px,
+      color-mix(in srgb, var(--kit-sage-electric) 3.5%, transparent) 1px 2px,
+      color-mix(in srgb, var(--kit-powder-electric) 4%, transparent) 2px 3px,
+      transparent 3px 6px
+    );
+  }
+
+  .kit-shell-header,
+  .kit-shell-main {
+    max-width: var(--kit-measure);
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+  }
+
+  .kit-shell-header {
+    padding-top: 2.5rem;
+  }
+
+  .kit-shell-main {
+    padding-top: 1.5rem;
+    padding-bottom: 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .kit-brand {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    color: var(--kit-ink);
+  }
+
+  .kit-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kit-step);
+  }
+
+  .kit-fold {
+    background: var(--kit-surface);
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  /* The section-header voice: Bricolage 700 caps on ink. */
+  .kit-fold-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 0.875rem;
+    border: 0;
+    background: none;
+    font-family: var(--kit-font-sans);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--kit-ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .kit-fold-trigger:hover {
+    color: var(--kit-accent);
+  }
+
+  .kit-fold-caret {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 6px solid var(--kit-ink-muted);
+    transition: transform 150ms ease;
+  }
+
+  .kit-fold-trigger[aria-expanded="true"] .kit-fold-caret {
+    transform: rotate(90deg);
+  }
+
+  .kit-fold-content {
+    padding: 0 0.875rem 0.875rem;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+
+  /* The hidden attribute has to beat the display rule above. */
+  .kit-fold-content[hidden] {
+    display: none;
+  }
+
+  /* Full knobs span both columns; half knobs take one and pair on a row. */
+  .kit-knob {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    grid-column: 1 / -1;
+  }
+
+  .kit-knob-half {
+    grid-column: auto;
+  }
+
+  /* The field-label voice: Space Mono caps, tracked, muted. */
+  .kit-knob-label {
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--kit-ink-muted);
+  }
+
+  /* The hint voice: small lowercase mono beside the label. */
+  .kit-knob-optional {
+    margin-left: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0;
+    text-transform: lowercase;
+    color: var(--kit-ink-muted);
+  }
+
+  /* The seed row: a positioning wrapper — the actions inset inside the
+     input's right edge, chimera's seed treatment. */
+  .kit-knob-actions {
+    position: relative;
+  }
+
+  .kit-knob-actions .kit-input {
+    padding-right: 4.4375rem;
+  }
+
+  .kit-knob-actions:has(.kit-knob-action:nth-last-child(3)) .kit-input {
+    padding-right: 6.5rem;
+  }
+
+  .kit-knob-actions .kit-input::placeholder {
+    color: var(--kit-faint);
+  }
+
+  /* The inset action square: chimera's 28px control on the inset tone. */
+  .kit-knob-action {
+    position: absolute;
+    top: 50%;
+    right: 0.3125rem;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-inset);
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  /* The second action from the right takes the middle slot, the third the
+     outer one; the last action always holds the right edge. */
+  .kit-knob-action:nth-last-child(2) {
+    right: 2.375rem;
+  }
+
+  .kit-knob-action:nth-last-child(3) {
+    right: 4.4375rem;
+  }
+
+  .kit-knob-action:hover {
+    color: var(--kit-ink);
+  }
+
+  .kit-knob-action-icon {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .kit-input,
+  .kit-textarea,
+  .kit-select {
+    width: 100%;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: inherit;
+  }
+
+  .kit-textarea {
+    height: auto;
+    padding: 0.5rem 0.75rem;
+    resize: vertical;
+  }
+
+  /* Chimera's focus idiom: the border shifts to ink, no outline ring. */
+  .kit-input:focus,
+  .kit-textarea:focus,
+  .kit-select:focus {
+    border-color: var(--kit-ink);
+    outline: none;
+  }
+
+  .kit-form-actions {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  /* The primary-button voice: ink-filled, Space Mono, wide-tracked. */
+  .kit-submit {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: var(--kit-ink);
+    color: var(--kit-canvas);
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1;
+    letter-spacing: 0.15em;
+    cursor: pointer;
+  }
+}

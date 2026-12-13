@@ -8,8 +8,8 @@ module Comfy
 
         def self.kind = :number
 
-        def initialize(key:, bounds:, step:, default: nil, optional: false)
-          super(key: key, optional: optional)
+        def initialize(key:, bounds:, step:, default: nil, optional: false, half: false)
+          super(key: key, optional: optional, half: half)
           @bounds = bounds
           @step = step
           @default = default

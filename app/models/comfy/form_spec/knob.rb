@@ -4,21 +4,22 @@
 module Comfy
   class FormSpec
     class Knob
-      attr_reader :key, :optional
+      attr_reader :key, :optional, :half
 
       delegate :kind, to: :class
 
       def self.registry
-        { text: Text, number: Number, select: Select }
+        { text: Text, number: Number, select: Select, seed: Seed }
       end
 
       def self.kind
         raise NotImplementedError, "#{ name } does not declare its kind"
       end
 
-      def initialize(key:, optional: false)
+      def initialize(key:, optional: false, half: false)
         @key = key
         @optional = optional
+        @half = half
       end
 
       def label = key.to_s.tr('_', ' ').capitalize

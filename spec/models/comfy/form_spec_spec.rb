@@ -107,5 +107,15 @@ RSpec.describe Comfy::FormSpec do
         end
       end.to raise_error(ArgumentError, /default must be one of the options/)
     end
+
+    it 'builds the seed kind as inherently optional with no default' do
+      spec = described_class.define do
+        group :one, label: 'One' do
+          seed :pin
+        end
+      end
+
+      expect(spec.find(:pin)).to have_attributes(kind: :seed, optional: true, default: nil)
+    end
   end
 end

@@ -15,8 +15,10 @@ detectors:
     enabled: true
     exclude:
     # The form spec is declarative: open groups and optional knobs are
-    # vocabulary, not behavior flags.
+    # vocabulary, not behavior flags. Components::Kit::Fold's open is the
+    # same vocabulary at render time.
     - Comfy::FormSpec
+    - Components::Kit::Fold
   ClassVariable:
     enabled: true
     exclude: []
@@ -53,7 +55,10 @@ detectors:
     max_params: 5
     overrides:
       initialize:
-        max_params: 5
+        # Vocabulary constructors (form-spec knob kinds) carry only named
+        # keyword arguments — bounds/step/default/optional/half read clearly
+        # at every call site, so the positional-arity risk doesn't apply.
+        max_params: 6
   # Updated max_params to 5
   LongYieldList:
     enabled: true

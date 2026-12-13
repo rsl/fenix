@@ -7,8 +7,8 @@ module Comfy
 
         def self.kind = :text
 
-        def initialize(key:, rows: nil, optional: false)
-          super(key: key, optional: optional)
+        def initialize(key:, rows: nil, optional: false, half: false)
+          super(key: key, optional: optional, half: half)
           @rows = rows
           fail_with 'rows must be a positive integer' if rows && (!rows.is_a?(Integer) || rows < 1)
           freeze

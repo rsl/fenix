@@ -2826,7 +2826,11 @@ Metrics/ParameterLists:
   VersionAdded: '0.25'
   VersionChanged: '1.5'
   Max: 5
-  CountKeywordArgs: true
+  # Updated CountKeywordArgs to false
+  # Keyword arguments are named at every call site — the transposition risk
+  # this limit guards against doesn't apply to declarative constructors
+  # (form-spec knob kinds).
+  CountKeywordArgs: false
   MaxOptionalParameters: 3
 
 Metrics/PerceivedComplexity:

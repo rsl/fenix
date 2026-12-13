@@ -38,6 +38,10 @@ module Comfy
       current.add(Knob::Select.new(key: key, **attributes))
     end
 
+    def seed(key)
+      current.add(Knob::Seed.new(key: key))
+    end
+
     def find(key)
       groups.flat_map(&:knobs).detect { |knob| knob.key == key }
     end

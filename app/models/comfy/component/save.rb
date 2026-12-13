@@ -1,14 +1,28 @@
 # Persists rendered images on the box with full generation metadata —
 # Image Saver Simple, not core SaveImage, so the workflow JSON and the
-# sampler/step/cfg facts land in the file. Its filename is a %token
-# template the node resolves itself (not our {param:} grammar). The
-# declared node name is stable — phase 5's BoxListener correlates outputs
-# by node id.
+# sampler/step/cfg facts land in the file. The suite's metadata builder
+# carries the run's real sampling values: the save node reads every
+# %filename token and its embedded metadata from the wired metadata
+# object, never from its own defaults (which lie — steps 20, cfg 7.0).
+# The declared node names are stable — the BoxListener correlates
+# outputs by node id.
 module Comfy
   class Component
     class Save < Comfy::Component
+      node :metadata, Comfy::Node::ImageSaverMetadata,
+        positive: '{param:positive_prompt}',
+        negative: '{param:negative_prompt}',
+        width: '{knob:width}',
+        height: '{knob:height}',
+        seed_value: '{param:seed}',
+        steps: '{param:steps}',
+        cfg: '{param:cfg}',
+        sampler_name: '{param:sampler_name}',
+        scheduler_name: '{param:scheduler_name}'
+
       node :save, Comfy::Node::ImageSaverSimple,
         images: port(:images),
+        metadata: port(:metadata, from: :metadata),
         filename: 'fenix-%sampler_name-%scheduler_name-cfg%cfg-%stepssteps',
         path: '%date',
         extension: 'png',

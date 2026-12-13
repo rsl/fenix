@@ -79,7 +79,7 @@ RSpec.describe Comfy::Component do
 
   describe Comfy::Component::Save do
     it 'holds the stable save node name phase 5 correlates on' do
-      expect(described_class.nodes.keys).to eq(%i[save])
+      expect(described_class.nodes.keys).to eq(%i[metadata save])
       expect(described_class.consumed).to eq(%i[images])
     end
 

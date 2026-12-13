@@ -28,8 +28,19 @@ RSpec.describe Comfy::Linker do
       sample.model_sampling sample.encode_positive sample.encode_negative
       sample.guider sample.noise sample.sampler_select sample.sigmas sample.sample
       decode.decode
-      save.save
+      save.metadata save.save
     ])
+  end
+
+  # A link is [node_id, output_slot]; the slot must be a real integer —
+  # a nil here is a port named after an input instead of an output, and
+  # the box rejects it at validation time, not at link time.
+  it 'resolves every link to a real output slot, never a nil' do
+    links = graph.values.flat_map { |entry| entry[:inputs].values }
+      .select { |value| value.is_a?(Array) && value.size == 2 }
+
+    expect(links).not_to be_empty
+    expect(links.map(&:last)).to all(be_a(Integer))
   end
 
   it 'emits ComfyUI API-format entries' do

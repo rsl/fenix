@@ -29,7 +29,7 @@ module Comfy
           raise ArgumentError, "cannot transition a #{ status } run to #{ new_status }"
         end
 
-        apply_reason!(new_status.to_sym, reason)
+        self.status_reason = new_status.to_sym == :failed ? required_reason(reason) : nil
         self.status = new_status
         save!
       end
@@ -48,14 +48,10 @@ module Comfy
 
       private
 
-      def apply_reason!(new_status, reason)
-        if new_status == :failed
-          raise ArgumentError, 'a failed transition requires a reason' if reason.blank?
+      def required_reason(reason)
+        raise ArgumentError, 'a failed transition requires a reason' if reason.blank?
 
-          self.status_reason = reason
-        else
-          self.status_reason = nil
-        end
+        reason
       end
     end
   end

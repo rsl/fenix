@@ -12,10 +12,11 @@ module Comfy
       # record — the record always knows what it used — unless the
       # caller pins one.
       def self.submit!(idea:, seed: nil, params: ParametersCoder.default, expander_class: nil, expander_depth: nil)
+        seed ||= generate_seed
         new(
           base_prompt: idea,
           params: params,
-          seed: seed || generate_seed,
+          seed: seed,
           expander_class: expander_class,
           expander_depth: expander_depth,
         ).tap { |run| run.save!(context: :submit) }

@@ -1,0 +1,91 @@
+# The breaker operations over the per-endpoint rows: check before use,
+# record outcomes, trip and park. Three consecutive endpoint failures
+# trip a breaker; a tripped breaker stops dispatch into real pending
+# (paused) runs — visible, honest, resumable only by hand. Two endpoints
+# today: the box and the pipeline LLM (expansion).
+module Pipeline
+  module Breakers
+    TRIP_THRESHOLD = 3
+
+    class Tripped < StandardError; end
+
+    class << self
+      # Dispatch's gate: a tripped box breaker raises — the job parks the run.
+      def check_dispatch!(_run)
+        raise Tripped, tripped_reason(box_breaker) if box_breaker.tripped?
+      end
+
+      # Expansion's gate, same law on the LLM endpoint's row.
+      def check_expansion!
+        raise Tripped, tripped_reason(expansion_breaker) if expansion_breaker.tripped?
+      end
+
+      # The box answered with a network-level failure: one strike on the
+      # box breaker; the third parks the whole queue.
+      def record_failure
+        strike(box_breaker, 'the box is unreachable')
+      end
+
+      # The expansion endpoint failed a run (transient exhausted or
+      # permanent): one strike on its row; the third parks the queue.
+      def record_expansion_failure
+        strike(expansion_breaker, 'the expansion endpoint is failing')
+      end
+
+      # The box answered: strikes reset.
+      def record_success
+        clear(box_breaker)
+      end
+
+      def record_expansion_success
+        clear(expansion_breaker)
+      end
+
+      # Manual resume: untrip every endpoint and send the paused runs
+      # back to queued in original order. Never called automatically —
+      # no background probe. The parked queue is shared FIFO, so a
+      # resume untrips both endpoints together.
+      def resume!
+        [box_breaker, expansion_breaker].each do |breaker|
+          breaker.update!(consecutive_failures: 0, tripped_at: nil, last_reason: nil)
+        end
+        Comfy::Run.where(status: 'pending').order(:id).find_each { |run| run.transition_to!(:queued) }
+      end
+
+      private
+
+      def box_breaker
+        Pipeline::Breaker.find_or_create_by!(endpoint: 'comfy_box')
+      end
+
+      def expansion_breaker
+        Pipeline::Breaker.find_or_create_by!(endpoint: 'llm_pipeline')
+      end
+
+      def strike(breaker, reason_prefix)
+        count = breaker.consecutive_failures + 1
+        reason = "#{ reason_prefix } (#{ count } consecutive failures)"
+        if count >= TRIP_THRESHOLD
+          breaker.update!(consecutive_failures: count, tripped_at: Time.current, last_reason: reason)
+          park_queued_runs(reason)
+        else
+          breaker.update!(consecutive_failures: count, last_reason: reason)
+        end
+      end
+
+      def clear(breaker)
+        breaker.update!(consecutive_failures: 0, last_reason: nil) if breaker.consecutive_failures.positive?
+      end
+
+      def tripped_reason(breaker)
+        breaker.last_reason || 'the endpoint breaker is tripped'
+      end
+
+      def park_queued_runs(reason)
+        Comfy::Run.where(status: 'queued').order(:id).find_each do |run|
+          run.transition_to!(:pending, reason: reason)
+        end
+      end
+    end
+  end
+end

@@ -8,14 +8,23 @@ module Comfy
 
       STATUS_ORDER = %w[queued pending expanding rendering done failed].freeze
 
+      # Dispatch amendment (phase 6): pending is purely the paused state —
+      # a breaker trip parks runs there with a reason, manual resume sends
+      # them back to queued. The claim moves queued straight to expanding
+      # or rendering; a paused run holds nothing (the gate reads
+      # GATE_STATUSES, not WORKING_STATUSES).
       TRANSITIONS = {
-        queued: %i[pending],
-        pending: %i[expanding rendering failed],
+        queued: %i[pending expanding rendering failed],
+        pending: %i[queued],
         expanding: %i[rendering failed],
         rendering: %i[done failed],
         done: %i[],
         failed: %i[],
       }.freeze
+
+      # The states that hold the box — the gate's exclusion set. Pending
+      # is paused; it holds nothing.
+      GATE_STATUSES = %w[expanding rendering].freeze
 
       WORKING_STATUSES = %w[pending expanding rendering].freeze
 
@@ -44,6 +53,44 @@ module Comfy
 
       def working?
         WORKING_STATUSES.include?(status)
+      end
+
+      # The lifecycle's dispatch facts: the claim moves queued → expanding
+      # or rendering; when the box assigns the prompt_id, render_with_prompt!
+      # stamps it (completing the expansion path's expanding → rendering
+      # move) and broadcasts the stage boundary. Workers publish signals,
+      # never markup.
+      def begin_expanding!
+        transition_to!(:expanding)
+        broadcast_stage
+      end
+
+      def begin_rendering!
+        transition_to!(:rendering)
+        broadcast_stage
+      end
+
+      def render_with_prompt!(prompt_id)
+        transition_to!(:rendering) if status == 'expanding'
+        self.prompt_id = prompt_id
+        save!
+        broadcast_stage
+      end
+
+      def complete!
+        transition_to!(:done)
+        broadcast_stage
+      end
+
+      def fail!(reason)
+        transition_to!(:failed, reason: reason)
+        broadcast_stage
+      end
+
+      # Broadcasts are stage-boundary signals only — the channel layer
+      # reloads surfaces from the record; workers publish, never render.
+      def broadcast_stage
+        Fenix::Signals.broadcast_stage(self)
       end
 
       private

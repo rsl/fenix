@@ -12,11 +12,6 @@ RSpec.describe 'Phase 1 — domain core' do
 
     expect(run).to be_queued
 
-    expect { run.transition_to!('rendering') }
-      .to raise_error(ArgumentError, /cannot transition a queued run/)
-    expect(run.reload).to be_queued
-
-    run.transition_to!('pending')
     run.transition_to!('expanding')
     run.transition_to!('rendering')
     run.transition_to!('done')
@@ -24,9 +19,23 @@ RSpec.describe 'Phase 1 — domain core' do
     expect(run.reload).to be_done
   end
 
+  it 'parks a queued run into pending and manual resume returns it — paused runs never dispatch' do
+    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run.transition_to!('pending', reason: 'dispatch is paused')
+
+    expect do
+      run.transition_to!('rendering')
+    end.to raise_error(ArgumentError, /cannot transition a pending run/)
+    expect(run.reload).to be_pending
+
+    run.transition_to!('queued')
+    run.transition_to!('rendering')
+
+    expect(run).to be_rendering
+  end
+
   it 'can skip expansion on the legal path' do
     run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
-    run.transition_to!('pending')
     run.transition_to!('rendering')
 
     expect(run).to be_rendering
@@ -34,7 +43,7 @@ RSpec.describe 'Phase 1 — domain core' do
 
   it 'fails honestly — a reason is required and kept' do
     run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
-    run.transition_to!('pending')
+    run.transition_to!('rendering')
 
     expect { run.transition_to!('failed') }
       .to raise_error(ArgumentError, /requires a reason/)
@@ -46,7 +55,7 @@ RSpec.describe 'Phase 1 — domain core' do
 
   it 'holds a working run in place with a reason when a breaker trips' do
     run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
-    run.transition_to!('pending')
+    run.transition_to!('pending', reason: 'dispatch is paused')
 
     run.note!('breaker tripped on the llm endpoint')
 
@@ -56,7 +65,6 @@ RSpec.describe 'Phase 1 — domain core' do
 
   it 'discards finished runs as tombstones and purges only the unref' do
     run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
-    run.transition_to!('pending')
     run.transition_to!('rendering')
     run.transition_to!('done')
 
@@ -89,7 +97,7 @@ RSpec.describe 'Phase 1 — domain core' do
 
   it 'refuses to discard a run that owes the box its completion' do
     run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
-    run.transition_to!('pending')
+    run.transition_to!('rendering')
 
     expect { run.discard! }
       .to raise_error(ArgumentError, /owes the box its completion/)
@@ -98,7 +106,6 @@ RSpec.describe 'Phase 1 — domain core' do
 
   it 'keeps refs resolvable through the locator, honestly marked' do
     target = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
-    target.transition_to!('pending')
     target.transition_to!('rendering')
     target.transition_to!('done')
     target.discard!

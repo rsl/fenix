@@ -25,7 +25,6 @@ RSpec.describe Comfy::Source do
 
   it 'resolves even when the target is discarded — callers ask discarded?' do
     source = run.sources.create!(ref_gid: target.to_gid.to_s, variant: 'input')
-    target.transition_to!('pending')
     target.transition_to!('rendering')
     target.transition_to!('done')
     target.discard!

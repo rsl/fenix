@@ -29,7 +29,6 @@ RSpec.describe Comfy::Run::Deletion do
     end
 
     it 'leaves children untouched behind the tombstone' do
-      run.transition_to!('pending')
       run.transition_to!('rendering')
       run.transition_to!('done')
       Comfy::Output.create!(run: run, variant: 'final', node_id: '9')
@@ -55,7 +54,6 @@ RSpec.describe Comfy::Run::Deletion do
     end
 
     it 'refuses while another run still references it' do
-      run.transition_to!('pending')
       run.transition_to!('rendering')
       run.transition_to!('done')
       run.discard!
@@ -69,7 +67,6 @@ RSpec.describe Comfy::Run::Deletion do
     end
 
     it 'hard-deletes a discarded run with no inbound refs' do
-      run.transition_to!('pending')
       run.transition_to!('rendering')
       run.transition_to!('done')
       run.discard!

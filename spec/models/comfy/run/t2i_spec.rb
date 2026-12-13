@@ -120,6 +120,18 @@ RSpec.describe Comfy::Run::T2I do
       expect(run.params.cfg).to eq(Comfy::DiffusionModel::Krea2.preset_values.fetch(:cfg))
     end
 
+    it 'lets the expander be disabled — none lands as no expander column' do
+      run = described_class.submit_from_form!(
+        model: 'krea_2',
+        idea: 'a lighthouse in fog',
+        expander: 'none',
+        depth: 'lean',
+      )
+
+      expect(run.expander_class).to be_nil
+      expect(run).not_to be_expand
+    end
+
     it 'carries explicit sampler knobs over the preset defaults' do
       run = described_class.submit_from_form!(
         model: 'krea_2',

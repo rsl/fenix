@@ -38,5 +38,10 @@ module Fenix
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # GoodJob everywhere: the web process only enqueues — dispatch runs in
+    # the dedicated jobs process (bin/good_job, GOOD_JOB_QUEUES=runs in
+    # bin/dev). Async's in-process execution would violate that boundary.
+    config.active_job.queue_adapter = :good_job
   end
 end

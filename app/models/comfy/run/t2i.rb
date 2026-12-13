@@ -27,7 +27,8 @@ module Comfy
       # The entry point: an idea becomes a queued run. A blank idea
       # bounces; the seed is generated at submit and stored on the
       # record — the record always knows what it used — unless the
-      # caller pins one.
+      # caller pins one. Enqueue rides the create commit: the web
+      # process only enqueues, the jobs process dispatches.
       def self.submit!(idea:, seed: nil, params: ParametersCoder.default, expander_class: nil, expander_depth: nil)
         seed ||= generate_seed
         new(
@@ -38,6 +39,10 @@ module Comfy
           expander_depth: expander_depth,
         ).tap { |run| run.save!(context: :submit) }
       end
+
+      # The dispatch job rides the create commit — one enqueue point for
+      # both submit seams. The jobs process owns everything after this.
+      after_create_commit -> { Comfy::RunJob.perform_later(self) }
 
       # The form seam: the form spec's keys (idea, expander, depth, aspect,
       # resolution, seed) become a submitted run. Select values check
@@ -54,7 +59,7 @@ module Comfy
           base_prompt: values[:idea],
           seed: values[:seed].presence || generate_seed,
           params: form_parameters(values),
-          expander_class: values[:expander],
+          expander_class: values[:expander] == 'none' ? nil : values[:expander],
           expander_depth: values[:depth],
         )
         validate_form_selections!(run, values)
@@ -112,6 +117,20 @@ module Comfy
         run.errors.add(knob.key, 'is not a valid choice')
       end
       private_class_method :validate_form_selection
+
+      # Expansion is opt-in per run: a configured expander class turns on
+      # the expanding stage (blank idea + expand-on bounces at submit —
+      # base_prompt's presence validation).
+      def expand?
+        expander_class.present?
+      end
+
+      # The prompt the graph samples: the expansion's output when the run
+      # carried an expander (a failed expansion fails the run before this
+      # is ever read), else the idea itself.
+      def final_prompt
+        expanded_prompt.presence || base_prompt
+      end
     end
   end
 end

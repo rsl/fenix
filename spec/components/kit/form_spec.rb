@@ -9,8 +9,8 @@ RSpec.describe Components::Kit::Form do
     folds = form.css('.kit-fold')
 
     expect(folds.map { |fold| fold['data-kit--fold-scope'] }).to all(eq('t2i'))
-    expect(folds.count).to eq(3)
-    expect(folds.map { |fold| fold.at('.kit-fold-trigger').children.find(&:text?).text.strip }).to eq(%w[Model Prompt Settings])
+    expect(folds.count).to eq(4)
+    expect(folds.map { |fold| fold.at('.kit-fold-trigger').children.find(&:text?).text.strip }).to eq(%w[Model Prompt LoRAs Settings])
     expect(folds.first.at('.kit-fold-trigger')['aria-expanded']).to eq('true')
     expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
     expect(folds.last.at('.kit-fold-trigger')['aria-expanded']).to eq('false')
@@ -28,7 +28,7 @@ RSpec.describe Components::Kit::Form do
     triggers = form.css('.kit-fold-trigger')
 
     expect(triggers.first.at('.kit-fold-summary')).to be_nil
-    expect(triggers[2].at('.kit-fold-summary').text)
+    expect(triggers[3].at('.kit-fold-summary').text)
       .to eq('4:5 · 2048 · 20 · 1')
   end
 
@@ -43,7 +43,7 @@ RSpec.describe Components::Kit::Form do
 
     expect(folds[0].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
     expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('false')
-    expect(folds[2].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
+    expect(folds[3].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
   end
 
   it 'lets fold states override the spec open flag by label' do

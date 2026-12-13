@@ -5,6 +5,14 @@ module Components
     class Form < Base
       include Phlex::Rails::Helpers::FormAuthenticityToken
 
+      # The closed prop contract: every prop the t2i page needs, keyword
+      # per line — an options object would trade named props for a nested
+      # hash every call site destructures. Assignment is one prop each,
+      # so the method's length IS the contract's size.
+      # :reek:LongParameterList -- the closed prop contract, keyword per
+      # prop; an options object just moves the names into a nested hash.
+      # rubocop:disable-next Metrics/MethodLength -- the closed prop
+      # contract, one keyword per line; the length IS the contract's size.
       def initialize(
         spec:,
         values: {},
@@ -13,7 +21,9 @@ module Components
         fold_states: {},
         errors: {},
         scope: nil,
-        reset_url: nil
+        reset_url: nil,
+        lora_options: [],
+        lora_words: {}
       )
         super()
         @spec = spec
@@ -24,6 +34,8 @@ module Components
         @errors = errors
         @scope = scope
         @reset_url = reset_url
+        @lora_options = lora_options
+        @lora_words = lora_words
       end
 
       def view_template
@@ -79,16 +91,56 @@ module Components
           summary: group_summary(group),
           scope: @scope,
         ) do
-          group.knobs.each do |knob|
-            render Knob.new(
-              knob: knob,
-              value: @values[knob.key],
-              name: knob.key.to_s,
-              last_seed: @last_seed,
-              error: @errors[knob.key],
-            )
+          if group.list
+            render_list(group)
+          else
+            render_group_knobs(group)
           end
         end
+      end
+
+      # A scalar group's body: one Knob per declared knob, in spec order.
+      def render_group_knobs(group)
+        group.knobs.each do |knob|
+          render Knob.new(
+            knob: knob,
+            value: @values[knob.key],
+            name: knob.key.to_s,
+            last_seed: @last_seed,
+            error: @errors[knob.key],
+          )
+        end
+      end
+
+      # A list-typed group's body is the kit piece for its kind — the
+      # loose-LoRA chip list is the one consumer. Values arrive string-
+      # keyed from the session draft; the piece normalizes.
+      def render_list(group)
+        raise ArgumentError, "no kit piece for list #{ group.list.inspect }" unless group.list == :loras
+
+        render LoraList.new(
+          entries: lora_entries,
+          options: @lora_options,
+          words: @lora_words,
+          on_phrases: Array(@values[:triggers]).map(&:to_s),
+          errors: Array(@errors[:loras]),
+        )
+      end
+
+      # The posted shape is loras[NAME][active/strength]; a draft round-
+      # trip through the session stringifies every key. Normalize to
+      # {name:, active:, strength:} in posted order — the run order.
+      def lora_entries
+        @values[:loras].to_h.map do |name, state|
+          state = state.to_h.symbolize_keys
+          {
+            name: name,
+            active: state[:active].to_s == 'true',
+            strength: Float(state[:strength].presence || 1.0),
+          }
+        end
+      rescue ArgumentError
+        []
       end
 
       # The fold-state cookie is keyed the way the fold controller keys it —

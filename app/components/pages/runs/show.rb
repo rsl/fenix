@@ -65,7 +65,17 @@ module Components
             { label: 'Scheduler', value: params.scheduler_name.tr('_', ' ').capitalize },
             { label: 'Shift', value: params.shift },
             { label: 'CFG', value: params.cfg },
+            { label: 'LoRAs', value: lora_summary(params) },
+            { label: 'Trigger phrases', value: params.triggers.presence&.join(' · ') || 'none' },
           ]
+        end
+
+        # The dispatched chain in run order — name with its shared
+        # model/clip strength; the empty chain reads as none.
+        def lora_summary(params)
+          return 'none' if params.loras.empty?
+
+          params.loras.map { |lora| "#{ lora[:name] } (#{ lora[:strength] })" }.join(' · ')
         end
 
         def timing_entries

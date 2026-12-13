@@ -421,4 +421,237 @@
     color: var(--kit-ink);
     overflow-wrap: anywhere;
   }
+
+  /* The loose-LoRA list: chip cells in run order, an add row, trigger chips. */
+  .kit-lora-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .kit-lora-rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kit-lora-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    background: var(--kit-surface);
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  .kit-lora-cell + .kit-lora-cell {
+    margin-top: -1px;
+  }
+
+  .kit-lora-cell > label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--kit-ink);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kit-lora-cell-active {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--kit-accent);
+    cursor: pointer;
+  }
+
+  .kit-lora-cell-strength {
+    flex: none;
+    width: 3.5rem;
+    height: 1.75rem;
+    padding: 0 0.375rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--kit-ink);
+    text-align: right;
+  }
+
+  .kit-lora-cell-strength:focus {
+    border-color: var(--kit-ink);
+    outline: none;
+  }
+
+  /* The inset step squares — the knob-action treatment at cell scale. */
+  .kit-lora-cell-step {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-inset);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lora-cell-step:hover {
+    color: var(--kit-ink);
+  }
+
+  .kit-lora-cell-remove {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-inset);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lora-cell-remove:hover {
+    color: var(--kit-accent-deep);
+    border-color: var(--kit-accent-pale);
+  }
+
+  /* The armed remove: the second-click window is open — full clay. */
+  .kit-lora-cell-remove.is-armed {
+    background: var(--kit-accent-deep);
+    border-color: var(--kit-accent-deep);
+    color: var(--kit-canvas);
+  }
+
+  /* The off dim: text sinks to muted, the strip to its pale face — the
+     row reads disabled without losing its shape. */
+  .kit-lora-cell.is-off > label,
+  .kit-lora-cell.is-off .kit-lora-cell-strength {
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-lora-cell.is-off .kit-lora-cell-step,
+  .kit-lora-cell.is-off .kit-lora-cell-remove {
+    color: var(--kit-faint);
+  }
+
+  /* The strength meter: ten segments between the step squares. */
+  .kit-meter-strip {
+    flex: 1;
+    min-width: 3rem;
+    display: flex;
+    gap: 2px;
+  }
+
+  .kit-meter-seg {
+    flex: 1;
+    height: 0.5rem;
+    border: 1px solid var(--kit-line);
+    border-radius: 1px;
+    background: var(--kit-inset);
+    cursor: pointer;
+  }
+
+  .kit-meter-seg.is-lit {
+    background: var(--kit-accent);
+    border-color: var(--kit-accent);
+  }
+
+  .kit-lora-cell.is-off .kit-meter-seg.is-lit {
+    background: var(--kit-accent-pale);
+    border-color: var(--kit-accent-pale);
+  }
+
+  .kit-lora-add {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .kit-lora-add-select {
+    flex: 1;
+    height: 2rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--kit-ink);
+  }
+
+  .kit-lora-add-select:focus {
+    border-color: var(--kit-ink);
+    outline: none;
+  }
+
+  .kit-lora-add-button {
+    flex: none;
+    padding: 0 0.875rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: var(--kit-ink);
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--kit-canvas);
+    cursor: pointer;
+  }
+
+  .kit-lora-triggers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .kit-lora-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lora-trigger input {
+    margin: 0;
+    accent-color: var(--kit-accent);
+  }
+
+  .kit-lora-trigger:hover,
+  .kit-lora-trigger:has(input:checked) {
+    border-color: var(--kit-accent-pale);
+    color: var(--kit-accent-deep);
+  }
+
+  .kit-lora-error {
+    margin: 0;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-accent-deep);
+  }
 }

@@ -1,0 +1,17 @@
+#!/bin/sh
+# Full-repo quality gates: rubocop, reek.
+# Lefthook checks staged files at commit; run this across the whole
+# repo before calling a task done. No Herb — no ERB in fenix.
+
+fail=0
+
+echo '== rubocop =='
+bundle exec rubocop --color "$@" || fail=1
+
+echo '== reek =='
+# Explicit file list: bare reek treats piped STDIN as the source to
+# analyze, so non-tty shells (agents, hooks) silently scan nothing.
+ruby_files=$(git ls-files --cached --others --exclude-standard -- '*.rb' '*.rake' 'Rakefile' 'Gemfile' | grep -v '^tmp/')
+bundle exec reek --force-exclusion --color $ruby_files || fail=1
+
+exit $fail

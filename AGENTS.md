@@ -1,0 +1,86 @@
+# Fenix
+
+Greenfield Rails app driving image generation through ComfyUI. Ideas
+port from the prior app; code does not.
+
+## Stack
+
+Rails 8.1 · Ruby 4.0 (pinned in `.ruby-version`, chruby) · PostgreSQL ·
+GoodJob (external execution — jobs run only in the dedicated
+`bin/good_job` process; the web process only enqueues) · Solid Cache +
+Solid Cable, each on its own database · Tailwind (no Node) · Hotwire ·
+importmap · Phlex. No Redis anywhere, ever.
+
+## Running it
+
+```
+bin/dev          # foreground server (respects FENIX_PORT/PORT)
+bin/dev start    # daemon: web + GoodJob worker (runs) + Tailwind watcher
+bin/dev restart  # the habit, not kill
+bin/dev status|stop|logs
+```
+
+The daemon logs to `log/dev-server.log`, pids in `tmp/pids/`. The jobs
+process boots with reloading off (`FENIX_JOBS` marker in
+`config/environments/development.rb`) — the reloader under a long-lived
+job process wedges on reload checks mid-run.
+
+## Configuration
+
+Endpoints come from the environment, never the repo — values never
+appear in code, docs, or the log:
+
+- `FENIX_COMFY_BASE_URL` — ComfyUI API base
+- `FENIX_PIPELINE_LLM_BASE_URL` / `_API_KEY` / `_MODEL` — batch/vision
+  endpoint (captioning, prompt expansion)
+- `FENIX_AGENT_LLM_BASE_URL` / `_API_KEY` / `_MODEL` — interactive
+  in-app assistance (text-only)
+- `FENIX_PORT` — the port `bin/dev` serves on
+
+## Laws
+
+- **Restart discipline.** Any Ruby change → restart before trusting the
+  app. jsonb-shape changes break long-lived workers even without a
+  migration. Prefer rail-empty moments for restarts.
+- **Debugging posture.** When the app shows something wrong, the first
+  hypothesis is our code — never stale-cache, never "the framework
+  changed," never "perhaps the browser." Restart to rule staleness out
+  honestly, not to blame it. External-blame theories are last resorts
+  with evidence, not opening moves.
+- **Deletion is a lifecycle operation.** `discard` classifies by state
+  and satisfies box obligations first, then soft-deletes with a
+  tombstone. Purge is separate, manual, zero-inbound-refs-only. Never a
+  bare `destroy`.
+- **Breakers are rows, not code paths.** Per-endpoint; failure pauses
+  dispatch into a real pending state; resume is manual.
+- **The record is the truth; broadcasts are deltas.** Workers publish
+  stage signals, never markup; workers never render views. No
+  client-side truth, no localStorage as a second source.
+- **Refs are GlobalIDs, full stop.** Stored opaque, resolved by the
+  locator — no shorthand layer, no parsing the string for labels.
+- **One component, one name, one behavior.** Model differences are
+  sibling files, never parts/variants.
+- **Views render `Kit::` components and nothing else** (once the kit
+  exists). Fail fast: an inexpressible need is a kit-extension event,
+  never an inline workaround.
+
+## Toolchain gotchas
+
+- Tailwind builds need `BUNDLE_FORCE_RUBY_PLATFORM=false` for
+  `tailwindcss:build` only.
+- Multipart forms declare `html: { multipart: true }`.
+- Scratch files go in `tmp/`, never a system temp dir.
+- No trailing comments.
+- RuboCop disable/enable are standalone comment pairs.
+
+## Storage mirror
+
+Run outputs mirror to `storage/outputs/<started-date>/<subfolder>/<filename>`
+— a layout shared with the prior app so one importer reads both.
+
+## Quality gates
+
+lefthook gates staged files at every commit — rubocop + reek. `bin/quality`
+runs the same set on demand. CI (GitHub Actions) runs rubocop + reek +
+RSpec on every PR; merge on green. Specs are written when asked for, not
+automatically.

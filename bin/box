@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Run a command on the windows box (WSL2 sshd on the tailnet). Connection
+# details live in ~/.ssh/config under the "windows" host alias, so this
+# file carries nothing machine-specific.
+set -euo pipefail
+exec ssh windows "$@"

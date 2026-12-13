@@ -11,5 +11,37 @@ module Comfy
     has_many :outputs, class_name: 'Comfy::Output', dependent: :destroy
 
     validates :status, presence: true
+
+    # The work durations — queue time never counts. `duration` spans the
+    # whole claimed leg; the split: the LLM owns claim → rendering begins,
+    # the box owns rendering → terminal. A run with no expander has both
+    # stamps at the same instant — an empty LLM leg. Failed before the
+    # box ever took the prompt: the whole claimed leg is LLM time and the
+    # render leg reads nil.
+    def duration
+      return unless started_at
+
+      finish = working? ? Time.current : updated_at
+      finish - started_at
+    end
+
+    def expansion_duration
+      return unless started_at
+
+      if rendering_started_at
+        rendering_started_at - started_at
+      elsif status == 'expanding'
+        Time.current - started_at
+      elsif failed?
+        updated_at - started_at
+      end
+    end
+
+    def render_duration
+      return unless rendering_started_at
+
+      finish = status == 'rendering' ? Time.current : updated_at
+      finish - rendering_started_at
+    end
   end
 end

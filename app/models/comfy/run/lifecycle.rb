@@ -39,6 +39,7 @@ module Comfy
         end
 
         self.status_reason = new_status.to_sym == :failed ? required_reason(reason) : nil
+        stamp_work_clock(new_status)
         self.status = new_status
         save!
       end
@@ -94,6 +95,15 @@ module Comfy
       end
 
       private
+
+      # The work clocks: started_at opens at the first gate status (queue
+      # time stays out of every duration), rendering_started_at opens at
+      # the render leg — the boundary between the LLM's work and the
+      # box's.
+      def stamp_work_clock(new_status)
+        self.started_at ||= Time.current if GATE_STATUSES.include?(new_status.to_s)
+        self.rendering_started_at ||= Time.current if new_status.to_s == 'rendering'
+      end
 
       def required_reason(reason)
         raise ArgumentError, 'a failed transition requires a reason' if reason.blank?

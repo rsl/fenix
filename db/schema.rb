@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_204643) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_13_232510) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -67,6 +67,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_204643) do
     t.datetime "updated_at", null: false
     t.datetime "discarded_at"
     t.string "model", default: "krea_2", null: false
+    t.datetime "started_at"
+    t.datetime "rendering_started_at"
     t.index ["status"], name: "index_comfy_runs_on_status"
   end
 

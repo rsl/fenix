@@ -17,7 +17,10 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # The box listener is a forever thread in the jobs process — its lease
+  # holds one connection for the process's life, so the floor is the
+  # worker threads plus one.
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 8 } %>
 
 
 development:

@@ -21,6 +21,8 @@ gem 'jbuilder'
 # Use the database-backed adapters for Rails.cache and Action Cable
 gem 'solid_cable'
 gem 'solid_cache'
+# The box's /ws websocket client — executed events for the box listener.
+gem 'websocket-client-simple'
 # Background jobs off Postgres — GoodJob runs in its own process
 # (`bin/good_job`, started by `bin/dev`); the web process only enqueues.
 gem 'good_job'

@@ -31,16 +31,4 @@ RSpec.describe Comfy::Run::T2I do
       expect(run.errors[:base_prompt]).to be_present
     end
   end
-
-  describe 'refs' do
-    it 'exposes a GlobalID' do
-      run = described_class.create!(
-        base_prompt: 'a lighthouse in fog',
-        params: Comfy::Run::T2I::ParametersCoder.default,
-      )
-
-      located = GlobalID::Locator.locate(run.to_gid.to_s)
-      expect(located).to eq(run)
-    end
-  end
 end

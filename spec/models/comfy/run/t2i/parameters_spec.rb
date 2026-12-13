@@ -17,12 +17,6 @@ RSpec.describe Comfy::Run::T2I::Parameters do
         described_class.from_hash(width: 832, height: 1216, cfg: 3.5, widht: 1)
       end.to raise_error(ArgumentError, /unknown parameter keys: widht/)
     end
-
-    it 'raises on missing keys' do
-      expect do
-        described_class.from_hash(width: 832)
-      end.to raise_error(ArgumentError, /missing/)
-    end
   end
 
   describe '.new' do

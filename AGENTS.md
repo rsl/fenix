@@ -68,6 +68,13 @@ appear in code, docs, or the log:
   arrival is the designated moment to revisit shared shapes (prompt
   columns, source semantics); until then MVP code doesn't pre-build
   for it. Duplicating today beats abstracting early.
+- **Specs test our implementation, never the framework.** If a spec
+  would still pass against stock Rails with our code deleted, it tests
+  Rails, not us — it doesn't get written. The test: change our line,
+  watch the spec fail; change Rails, and our spec's failure is a bug
+  report only if our contract broke. Rails' own behavior (STI
+  stamping, GlobalID round-trips, table-name inference) is verified by
+  Rails' suite, not ours.
 - **Views render `Kit::` components and nothing else** (once the kit
   exists). Fail fast: an inexpressible need is a kit-extension event,
   never an inline workaround.

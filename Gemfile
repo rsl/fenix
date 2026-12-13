@@ -53,4 +53,7 @@ group :development do
   # Style gates: RuboCop on the vendored Fractured Atlas config, plus Reek.
   gem 'reek', require: false
   gem 'rubocop-rails', require: false
+
+  # Git hooks gate staged files (rubocop + reek) at every commit.
+  gem 'lefthook', require: false
 end

@@ -45,8 +45,12 @@ module Comfy
       end
 
       # The dispatch job rides the create commit — one enqueue point for
-      # both submit seams. The jobs process owns everything after this.
-      after_create_commit -> { Comfy::RunJob.perform_later(self) }
+      # both submit seams, and the rail learns the run exists. The jobs
+      # process owns everything after this.
+      after_create_commit do
+        Comfy::RunJob.perform_later(self)
+        Fenix::Signals.broadcast_rail(self)
+      end
 
       # The form seam: the form spec's keys (idea, expander, depth, aspect,
       # resolution, seed) become a submitted run. Select values check

@@ -13,6 +13,7 @@ module Comfy
         DEFAULT_PARAMETERS = Comfy::Run::T2I::Parameters.new(
           width: 1024,
           height: 1024,
+          loras: [],
           **Comfy::DiffusionModel::Krea2.preset_values.slice(:cfg, :steps, :sampler_name, :scheduler_name, :shift),
         )
 

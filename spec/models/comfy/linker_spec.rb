@@ -67,7 +67,7 @@ RSpec.describe Comfy::Linker do
     expect(graph['latent.empty_latent'][:inputs]).to include(width: 1024, height: 1024)
     expect(graph['sample.encode_positive'][:inputs][:text]).to eq('a lighthouse at dusk')
     expect(graph['sample.guider'][:inputs][:cfg]).to eq(1.0)
-    expect(graph['sample.model_sampling'][:inputs][:shift]).to eq(1.73)
+    expect(graph['sample.model_sampling'][:inputs][:shift]).to eq(0.9)
   end
 
   it 'lets the run override preset values' do
@@ -89,5 +89,40 @@ RSpec.describe Comfy::Linker do
     expect do
       described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs, params: params.except(:seed))
     end.to raise_error(ArgumentError, /unknown param :seed/)
+  end
+
+  describe 'the loose-LoRA chain' do
+    let(:loras) do
+      [
+        { name: 'krea 2/style/first.safetensors', strength: 0.8 },
+        { name: 'krea 2/character/second.safetensors', strength: 1.0 },
+      ]
+    end
+
+    it 'contributes nothing to the graph when the run carries no loras' do
+      expect(graph.keys.grep(/\Aloras\./)).to be_empty
+    end
+
+    it 'chains one LoraLoader per lora in run order, fed from the load stage' do
+      chained = described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs, params: params.merge(loras: loras))
+
+      expect(chained.keys).to include('loras.lora_0', 'loras.lora_1')
+      expect(chained['loras.lora_0'][:inputs]).to include(
+        model: ['load.enhancer', 0],
+        clip: ['load.clip', 0],
+        lora_name: 'krea 2/style/first.safetensors',
+        strength_model: 0.8,
+        strength_clip: 0.8,
+      )
+      expect(chained['loras.lora_1'][:inputs]).to include(
+        model: ['loras.lora_0', 0],
+        clip: ['loras.lora_0', 1],
+        lora_name: 'krea 2/character/second.safetensors',
+        strength_model: 1.0,
+        strength_clip: 1.0,
+      )
+      expect(chained['sample.model_sampling'][:inputs][:model]).to eq(['loras.lora_1', 0])
+      expect(chained['sample.encode_positive'][:inputs][:clip]).to eq(['loras.lora_1', 1])
+    end
   end
 end

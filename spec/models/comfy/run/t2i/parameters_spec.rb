@@ -21,12 +21,43 @@ RSpec.describe Comfy::Run::T2I::Parameters do
       expect(parameters.sampler_name).to eq('euler_ancestral')
       expect(parameters.scheduler_name).to eq('radiance_shift')
       expect(parameters.shift).to eq(1.73)
+      expect(parameters.loras).to eq([])
     end
 
     it 'raises on unknown keys' do
       expect do
         described_class.from_hash(full_attributes.merge(widht: 1))
       end.to raise_error(ArgumentError, /unknown parameter keys: widht/)
+    end
+  end
+
+  describe 'loras' do
+    it 'coerces entries and freezes the chain' do
+      parameters = described_class.from_hash(
+        full_attributes.merge(loras: [{ name: 'krea 2/style/skeel-krea-adam-32-bs1-2026-07-09_16-39-58-save-4600-100-0.safetensors', strength: '0.8' }]),
+      )
+
+      expect(parameters.loras).to eq([{ name: 'krea 2/style/skeel-krea-adam-32-bs1-2026-07-09_16-39-58-save-4600-100-0.safetensors', strength: 0.8 }])
+      expect(parameters.loras).to be_frozen
+      expect(parameters.loras.first).to be_frozen
+    end
+
+    it 'keeps run order — the chain order is semantic' do
+      parameters = described_class.from_hash(full_attributes.merge(loras: [
+        { name: 'first.safetensors', strength: 0.5 },
+        { name: 'second.safetensors', strength: 1.0 },
+      ]))
+
+      expect(parameters.loras.map { |entry| entry[:name] }).to eq(['first.safetensors', 'second.safetensors'])
+    end
+
+    it 'raises on a non-array, a non-hash entry, and unknown entry keys' do
+      expect { described_class.from_hash(full_attributes.merge(loras: 'skeel')) }
+        .to raise_error(ArgumentError, /loras must be an array/)
+      expect { described_class.from_hash(full_attributes.merge(loras: ['skeel'])) }
+        .to raise_error(ArgumentError, /must be a hash/)
+      expect { described_class.from_hash(full_attributes.merge(loras: [{ name: 'x', strength: 1, clip_strength: 1 }])) }
+        .to raise_error(ArgumentError, /unknown lora keys: clip_strength/)
     end
   end
 
@@ -53,11 +84,27 @@ RSpec.describe Comfy::Run::T2I::Parameters do
     end
   end
 
+  describe 'triggers' do
+    it 'coerces and freezes the phrase list' do
+      parameters = described_class.from_hash(full_attributes.merge(triggers: ['skeel style', ' ohms'])) 
+
+      expect(parameters.triggers).to eq(['skeel style', ' ohms'])
+      expect(parameters.triggers).to be_frozen
+    end
+
+    it 'raises on a non-array and on blank phrases' do
+      expect { described_class.from_hash(full_attributes.merge(triggers: 'skeel')) }
+        .to raise_error(ArgumentError, /triggers must be an array/)
+      expect { described_class.from_hash(full_attributes.merge(triggers: ['   '])) }
+        .to raise_error(ArgumentError, /cannot be blank/)
+    end
+  end
+
   describe '#to_h' do
     it 'emits the full member set' do
       parameters = described_class.new(**full_attributes)
 
-      expect(parameters.to_h).to eq(full_attributes)
+      expect(parameters.to_h).to eq(full_attributes.merge(loras: [], triggers: []))
     end
   end
 

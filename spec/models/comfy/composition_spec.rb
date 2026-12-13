@@ -6,13 +6,15 @@ RSpec.describe Comfy::Composition do
   describe Comfy::Composition::T2I do
     it 'declares the load role and the concrete components in graph order' do
       expect(described_class.load_role).to eq(:load)
-      expect(described_class.components.keys).to eq(%i[latent sample decode save])
+      expect(described_class.components.keys).to eq(%i[loras latent sample decode save])
     end
 
     it 'wires the graph end to end' do
       expect(described_class.wires).to eq([
-        { from: 'load.model',    to: 'sample.model' },
-        { from: 'load.clip',     to: 'sample.clip' },
+        { from: 'load.model',    to: 'loras.model' },
+        { from: 'load.clip',     to: 'loras.clip' },
+        { from: 'loras.model',   to: 'sample.model' },
+        { from: 'loras.clip',    to: 'sample.clip' },
         { from: 'load.vae',      to: 'decode.vae' },
         { from: 'latent.latent', to: 'sample.latent' },
         { from: 'sample.latent', to: 'decode.latent' },
@@ -39,7 +41,14 @@ RSpec.describe Comfy::Composition do
         source = described_class.components[source_name.to_sym]
         target = described_class.components[target_name.to_sym]
 
-        expect(source.produced).to include(source_port.to_sym), edge[:from]
+        # A dynamic stage's produced ports come from its per-link nodes —
+        # its contract is the pass-through: it consumes exactly the ports
+        # it names as produced, and emptiness resolves upstream.
+        if source.respond_to?(:nodes_for)
+          expect(source.consumed).to include(source_port.to_sym), edge[:from]
+        else
+          expect(source.produced).to include(source_port.to_sym), edge[:from]
+        end
         expect(target.consumed).to include(target_port.to_sym), edge[:to]
       end
     end

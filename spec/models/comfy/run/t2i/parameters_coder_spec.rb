@@ -48,7 +48,7 @@ RSpec.describe Comfy::Run::T2I::ParametersCoder do
   describe '.dump' do
     it 'emits clean JSON for a Parameters record' do
       expect(described_class.dump(parameters))
-        .to eq('{"width":832,"height":1216,"cfg":3.5,"steps":20,"sampler_name":"euler_ancestral","scheduler_name":"radiance_shift","shift":1.73}')
+        .to eq('{"width":832,"height":1216,"cfg":3.5,"steps":20,"sampler_name":"euler_ancestral","scheduler_name":"radiance_shift","shift":1.73,"loras":[],"triggers":[]}')
     end
 
     it 'raises on anything else' do

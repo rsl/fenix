@@ -15,6 +15,13 @@ module Comfy
       @preset = values
     end
 
+    # The library folder root this model's LoRAs live under — the picker
+    # filters the box's Lora Manager listing to it. Unset means the model
+    # takes no user LoRAs (no root the picker could browse).
+    def self.lora_folder_root(root=nil)
+      root ? @lora_folder_root = root : @lora_folder_root
+    end
+
     def self.loader_component = @loader
     def self.preset_values = @preset || {}
 

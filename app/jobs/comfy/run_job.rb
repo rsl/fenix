@@ -7,22 +7,27 @@ module Comfy
   # by design: parking, strike accounting, and message shaping are three
   # rules over one exception; polymorphic error objects would buy nothing
   # at two endpoints.
+  # :reek:TooManyStatements -- perform's walk is the dispatch contract:
+  # gate, dispatch, release, and the three failure exits are one ritual.
   class RunJob < ApplicationJob
     queue_as :runs
 
     PROMPT_TIMEOUT = 30.minutes
     POLL_INTERVAL = 2
 
+    STRANDED_CLAIM = 'the job died between claim and submit — nothing was dispatched'
+
     retry_on Comfy::Gate::Held, wait: 5.seconds, attempts: 360
 
     # A paused run is waiting for manual resume — its job exits without
-    # dispatch; resume re-queues it and a fresh job claims.
+    # dispatch; resume re-queues it and a fresh job claims. A rendering
+    # run arriving here is a job killed mid-poll (worker restart): the
+    # poll resumes below instead of stranding the run on the gate.
     def perform(run)
-      return unless dispatchable?(run)
+      return resume_rendering(run) if run.rendering?
+      return resume_expanding(run) if run.expanding?
 
-      Pipeline::Breakers.check_dispatch!(run)
-      Gate.claim!(run)
-      dispatch(run)
+      claim_and_dispatch(run) if dispatchable?(run)
     rescue Pipeline::Breakers::Tripped
       run.transition_to!(:pending, reason: 'dispatch is paused — the endpoint breaker is tripped')
     rescue StandardError => error
@@ -31,7 +36,16 @@ module Comfy
       # retry law lives outside this net.
       raise if error.is_a?(Comfy::Gate::Held)
 
+      settle_crash(run, error)
+    end
+
+    # A crash after the dispatchable check — the run fails visibly and the
+    # gate line keeps moving.
+    # :reek:UtilityFunction -- stateless on purpose: the run's columns are
+    # the data, the gate is the line.
+    def settle_crash(run, error)
       run.fail!("dispatch crashed: #{ error.class }: #{ error.message }")
+      Gate.dispatch_next
     end
 
     # Only a queued run dispatches — paused waits for manual resume,
@@ -42,18 +56,67 @@ module Comfy
       !run.discarded? && run.status == 'queued'
     end
 
+    # The killed-mid-poll path: the box's history is the truth, so a
+    # finished render settles immediately and a lost one times out
+    # visibly. A rendering run with no prompt_id was claimed but never
+    # submitted — nothing to await, so it fails and frees the gate.
+    def resume_rendering(run)
+      return fail_stranded(run) if run.prompt_id.blank?
+
+      history = await_completion(run)
+      Comfy::BoxListener.store_history_outputs(run, history)
+      run.complete!
+      Pipeline::Breakers.record_success
+      Gate.dispatch_next
+    rescue StandardError => error
+      settle_failure(run, error)
+      Gate.dispatch_next
+    end
+
     private
 
+    def fail_stranded(run)
+      run.fail!(STRANDED_CLAIM)
+      Gate.dispatch_next
+    end
+
+    def claim_and_dispatch(run)
+      Pipeline::Breakers.check_dispatch!(run)
+      Gate.claim!(run)
+      dispatch(run)
+      Gate.dispatch_next
+    end
+
     def dispatch(run)
-      expand_stage(run) if run.expand?
+      dispatch_walk(run)
+    rescue StandardError => error
+      settle_failure(run, error)
+    end
+
+    # The claimed run's walk: expansion (when configured), submit, await,
+    # settle. The resume paths share it. Expansion only fires when the
+    # run has no expanded prompt yet — a resumed run keeps the expansion
+    # it already got; re-rolling it would change the run's content.
+    def dispatch_walk(run)
+      expand_stage(run) if run.expand? && run.final_prompt.blank?
 
       prompt_id = Client.submit(graph_payload(run))
       run.render_with_prompt!(prompt_id)
-      await_completion(run)
+      history = await_completion(run)
+      Comfy::BoxListener.store_history_outputs(run, history)
       run.complete!
       Pipeline::Breakers.record_success
+    end
+
+    # A job killed mid-expansion (worker restart) lands here: the walk
+    # resumes from the expansion stage — the idea re-expands, the run
+    # submits, the render awaits — and the gate line keeps moving.
+    def resume_expanding(run)
+      dispatch_walk(run)
+      Gate.dispatch_next
     rescue StandardError => error
       settle_failure(run, error)
+      Gate.dispatch_next
     end
 
     # Every failure lands here — the run ends visibly with a reason and
@@ -142,8 +205,8 @@ module Comfy
       deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + PROMPT_TIMEOUT
 
       loop do
-        entry = Client.history(run.prompt_id)
-        return entry if entry[run.prompt_id].present?
+        finished = settled_entry(run)
+        return finished if finished
 
         if Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
           raise Timeout::Error,
@@ -152,6 +215,21 @@ module Comfy
 
         sleep POLL_INTERVAL
       end
+    end
+
+    # An entry is not a success: the box writes one even when the
+    # execution errored or produced nothing (run 57 completed done with
+    # an empty outputs list). Only a success settles as done; anything
+    # else raises so the rescue settles the failure.
+    def settled_entry(run)
+      finished = Client.history(run.prompt_id)[run.prompt_id]
+      return if finished.blank?
+
+      status = finished.dig('status', 'status_str')
+      return finished if status == 'success'
+
+      raise Comfy::Client::Error,
+        "the box failed prompt #{ run.prompt_id } (status: #{ status.inspect })"
     end
   end
 end

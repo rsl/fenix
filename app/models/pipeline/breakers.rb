@@ -50,6 +50,9 @@ module Pipeline
           breaker.update!(consecutive_failures: 0, tripped_at: nil, last_reason: nil)
         end
         Comfy::Run.where(status: 'pending').order(:id).find_each { |run| run.transition_to!(:queued) }
+        # The unparked runs have no live jobs — their original dispatch
+        # jobs exited while paused. The gate hands the oldest a fresh one.
+        Comfy::Gate.dispatch_next
       end
 
       private

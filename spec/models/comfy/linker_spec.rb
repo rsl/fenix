@@ -91,8 +91,7 @@ RSpec.describe Comfy::Linker do
     end.to raise_error(ArgumentError, /unknown param :seed/)
   end
 
-  describe 'the loose-LoRA chain' do
-    let(:loras) do
+  describe 'the loose-LoRA chain' do    let(:loras) do
       [
         { name: 'krea 2/style/first.safetensors', strength: 0.8 },
         { name: 'krea 2/character/second.safetensors', strength: 1.0 },
@@ -123,6 +122,76 @@ RSpec.describe Comfy::Linker do
       )
       expect(chained['sample.model_sampling'][:inputs][:model]).to eq(['loras.lora_1', 0])
       expect(chained['sample.encode_positive'][:inputs][:clip]).to eq(['loras.lora_1', 1])
+    end
+  end
+
+  # The print-finishing chain: four toggle stages between decode and save.
+  # All off, the graph is the pre-phase-9 shape — decode straight into
+  # save — because each empty stage passes its consumed port through.
+  describe 'the print-finishing chain' do
+    let(:all_on) do
+      {
+        sharpen_on: true, sharpen_amount: 60.0,
+        halation_on: true, halation_preset: 'CineStill 800T', halation_strength: 0.35,
+        grain_on: true, grain_weight: 0.2,
+        dither_on: true, dither_strength: 0.07,
+      }
+    end
+
+    it 'contributes nothing when every stage is off — decode feeds save directly' do
+      expect(graph.keys.grep(/\A(sharpen|halation|grain|dither)\./)).to be_empty
+      expect(graph['save.save'][:inputs][:images]).to eq(['decode.decode', 0])
+    end
+
+    it 'chains all four stages when every toggle is on, ending in the save' do
+      finished = described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs, params: params.merge(all_on))
+
+      expect(finished.keys).to include(
+        'sharpen.sharpening', 'halation.halation', 'grain.grain', 'dither.dither',
+      )
+      expect(finished['sharpen.sharpening'][:inputs]).to include(
+        image: ['decode.decode', 0], amount: 60.0,
+      )
+      expect(finished['halation.halation'][:inputs]).to include(
+        image: ['sharpen.sharpening', 0], preset: 'CineStill 800T', strength: 0.35,
+      )
+      expect(finished['grain.grain'][:inputs]).to include(
+        image: ['halation.halation', 0], weight: 0.2,
+      )
+      expect(finished['dither.dither'][:inputs]).to include(
+        image: ['grain.grain', 0], strength: 0.07,
+      )
+      expect(finished['save.save'][:inputs][:images]).to eq(['dither.dither', 0])
+    end
+    it 'splices an off stage out of the middle of the chain' do
+      spliced = described_class.call(
+        Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs,
+        params: params.merge(all_on.except(:halation_on)),
+      )
+
+      expect(spliced.keys).not_to include('halation.halation')
+      expect(spliced['grain.grain'][:inputs][:image]).to eq(['sharpen.sharpening', 0])
+      expect(spliced['save.save'][:inputs][:images]).to eq(['dither.dither', 0])
+    end
+
+    it 'splices the head off — halation consumes the decode directly' do
+      headless = described_class.call(
+        Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs,
+        params: params.merge(all_on.except(:sharpen_on)),
+      )
+
+      expect(headless.keys).not_to include('sharpen.sharpening')
+      expect(headless['halation.halation'][:inputs][:image]).to eq(['decode.decode', 0])
+    end
+
+    it 'splices the tail off — save consumes the last live stage' do
+      tailless = described_class.call(
+        Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs,
+        params: params.merge(all_on.except(:dither_on)),
+      )
+
+      expect(tailless.keys).not_to include('dither.dither')
+      expect(tailless['save.save'][:inputs][:images]).to eq(['grain.grain', 0])
     end
   end
 end

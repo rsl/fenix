@@ -6,7 +6,7 @@ RSpec.describe Comfy::Composition do
   describe Comfy::Composition::T2I do
     it 'declares the load role and the concrete components in graph order' do
       expect(described_class.load_role).to eq(:load)
-      expect(described_class.components.keys).to eq(%i[loras latent sample decode save])
+      expect(described_class.components.keys).to eq(%i[loras latent sample decode sharpen halation grain dither save])
     end
 
     it 'wires the graph end to end' do
@@ -18,7 +18,11 @@ RSpec.describe Comfy::Composition do
         { from: 'load.vae',      to: 'decode.vae' },
         { from: 'latent.latent', to: 'sample.latent' },
         { from: 'sample.latent', to: 'decode.latent' },
-        { from: 'decode.images', to: 'save.images' },
+        { from: 'decode.images',   to: 'sharpen.images' },
+        { from: 'sharpen.images',  to: 'halation.images' },
+        { from: 'halation.images', to: 'grain.images' },
+        { from: 'grain.images',    to: 'dither.images' },
+        { from: 'dither.images',   to: 'save.images' },
       ])
     end
 

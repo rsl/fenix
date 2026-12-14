@@ -5,9 +5,10 @@ import { Controller } from '@hotwired/stimulus'
 // handling, so rail rows keep their href as the no-JS fallback. The
 // fragment comes from the server (the record is the truth); ESC is the
 // dialog element's own; backdrop click closes. Arrow keys, the on-pane
-// buttons, and horizontal swipe step through the open-time collection of
-// data-lightbox-url elements in DOM order — a browsing index only; every
-// pane still loads from the record.
+// buttons, and horizontal swipe step through the FULL run history — each
+// fragment stamps its literal newer/older neighbors, so the walk runs
+// end to end regardless of what the page's rail shows. Every pane still
+// loads from the record.
 //
 // The address is the run view: /t2i/runs/:id IS the lightbox. A
 // user-initiated open or step pushes that address, so the back button
@@ -83,38 +84,77 @@ export default class extends Controller {
   }
 
   async open(url, { push: push = true } = {}) {
-    this.urls = [...document.querySelectorAll('[data-lightbox-url]')].map((el) => el.dataset.lightboxUrl)
-    this.index = this.urls.indexOf(url)
+    // A selection made on the form before opening paints its overlay
+    // above the dialog's backdrop (iOS) — clear it so the viewer is clean.
+    window.getSelection()?.removeAllRanges()
     await this.show(url, { push: push })
   }
 
+  // Step toward the newest run — the fragment's stamped newer neighbor.
   previous() {
-    if (this.index <= 0) return
-    this.index -= 1
-    this.show(this.urls[this.index])
+    const target = this.navTarget('lightboxPrevId')
+    if (target) this.show(this.fragmentUrl(target))
+    this.blurTapped()
   }
 
+  // Step toward the oldest run — the fragment's stamped older neighbor.
   next() {
-    if (this.index >= this.urls.length - 1) return
-    this.index += 1
-    this.show(this.urls[this.index])
+    const target = this.navTarget('lightboxNextId')
+    if (target) this.show(this.fragmentUrl(target))
+    this.blurTapped()
+  }
+
+  // iPadOS keeps a focus ring on the tapped arrow long after the tap —
+  // the button never needs focus again (stepping is click/keys/swipe),
+  // so drop it outright.
+  blurTapped() {
+    if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   }
 
   async show(url, { push: push = true } = {}) {
+    // A stale selection overlay paints above the backdrop even mid-walk
+    // (iOS) — clear it on every pane, not just the open.
+    window.getSelection()?.removeAllRanges()
     const response = await fetch(url, { headers: { accept: 'text/html' } })
     if (!response.ok) return
     const [stage, sidebar] = await this.split(response)
     this.stageTarget.innerHTML = stage
     this.sidebarTarget.innerHTML = sidebar
+    this.retryStageImage()
     this.currentRunId = this.runIdFromFragmentUrl(url)
-    const address = `/t2i/runs/${ this.currentRunId }`
-    if (push) {
-      window.history.pushState({}, '', address)
-    } else {
-      window.history.replaceState({}, '', address)
+    // The address is the run view — but only a real run id may reach
+    // history. An unparseable url never pushes /t2i/runs/undefined; the
+    // workspace address stands in (a failed replace, not a broken entry).
+    if (this.currentRunId) {
+      const address = `/t2i/runs/${ this.currentRunId }`
+      if (push) {
+        window.history.pushState({}, '', address)
+      } else {
+        window.history.replaceState({}, '', address)
+      }
     }
     this.element.showModal()
+    // showModal() auto-focuses the dialog's first focusable element —
+    // the prev arrow — and iPadOS paints its ring immediately. Nothing
+    // inside the dialog needs standing focus; drop it on open too.
+    this.blurTapped()
     this.updateNav()
+  }
+
+  // A dropped fetch of the multi-MB PNG (tailnet blips — RSL's "random
+  // missing images") leaves iOS's broken-image mark, and iOS never
+  // retries. One self-heal: on error, refetch the same src once after a
+  // beat; a second failure means the blob is really gone and stays shown.
+  retryStageImage() {
+    const image = this.stageTarget.querySelector('img.kit-lightbox-image')
+    if (!image) return
+
+    image.addEventListener('error', () => {
+      if (image.dataset.retried) return
+
+      image.dataset.retried = '1'
+      setTimeout(() => { image.src = `${ image.src }?r=1` }, 400)
+    }, { once: true })
   }
 
   // The run id from the browser's address — /t2i/runs/N is the run view.
@@ -126,8 +166,11 @@ export default class extends Controller {
     return this.runIdFromPath(new URL(url, window.location.origin).pathname)
   }
 
+  // The .lightbox format suffix rides fragment urls; the address itself
+  // never carries it. Both shapes parse — a mismatch here pushed
+  // /t2i/runs/undefined into history (the RecordNotFound RSL hit).
   runIdFromPath(path) {
-    return path.match(/^\/t2i\/runs\/(\d+)$/)?.[1]
+    return path.match(/^\/t2i\/runs\/(\d+)(?:\.lightbox)?$/)?.[1]
   }
 
   // The embed address of a run — the fragment format of the run view.
@@ -135,13 +178,18 @@ export default class extends Controller {
     return `/t2i/runs/${ runId }.lightbox`
   }
 
-  // The walk clamps at the rail's own ends — no wrap. An off-rail id
-  // (index -1) can only step forward into the rail's newest.
+  // The walk's ends come from the fragment's stamped neighbors — the
+  // record is the boundary, not the page. nil (an end) disables the
+  // button; the nullish default keeps a pre-fragment dialog inert.
   updateNav() {
     const prev = this.element.querySelector('.kit-lightbox-nav-prev')
     const next = this.element.querySelector('.kit-lightbox-nav-next')
-    prev.disabled = this.index <= 0
-    next.disabled = this.index >= this.urls.length - 1
+    prev.disabled = !this.navTarget('lightboxPrevId')
+    next.disabled = !this.navTarget('lightboxNextId')
+  }
+
+  navTarget(attribute) {
+    return this.sidebarTarget.firstElementChild?.dataset[attribute] ?? null
   }
 
   // The fragment is stage markup then sidebar markup; the split marker

@@ -60,10 +60,10 @@ module Components
 
         private
 
-        # The rail's entries: plain data the kit renders — the page maps
-        # the record (status to tone, idea to a short label) once here.
+        # The rail region: the page's assembly — the active slot above
+        # the kit rail, one frame, reloaded as a whole.
         def rail
-          Components::Kit::RunRail.new(entries: RunRailEntries.for(@runs), url: @rail_url)
+          Components::Pages::Runs::Rail.new(runs: @runs, url: @rail_url)
         end
       end
     end

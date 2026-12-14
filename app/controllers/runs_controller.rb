@@ -12,7 +12,7 @@ class RunsController < ApplicationController
   # reloading. url: nil — the response frame must not re-declare src
   # (see RunRail).
   def index
-    render Components::Kit::RunRail.new(entries: Components::Pages::RunRailEntries.for(rail_runs)), layout: false
+    render Components::Pages::Runs::Rail.new(runs: rail_runs), layout: false
   end
 
   def show

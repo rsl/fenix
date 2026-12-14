@@ -31,20 +31,46 @@ module Components
         private
 
         # The sidebar's header row: the bold run id, the status badge, the
-        # created stamp right-aligned (chimera's header anatomy).
+        # created stamp right-aligned (chimera's header anatomy). The walk
+        # stamps ride here — the lightbox controller reads its literal
+        # history neighbors (discarded tombstones skipped) off the sidebar
+        # root, so stepping spans every run, not the page's rail window.
         def header_row
-          header(class: 'kit-lightbox-header') do
+          header(
+            class: 'kit-lightbox-header',
+            data: {
+              lightbox_prev_id: newer_neighbor,
+              lightbox_next_id: older_neighbor,
+            },
+          ) do
             span(class: 'kit-lightbox-run-id') { "##{ @run.id }" }
             render Components::Kit::Badge.new(label: @run.status, tone: RunStatusTone.tone_for(@run))
             span(class: 'kit-lightbox-created') { Facts.created_label(@run) }
           end
         end
 
-        # The first final output at full size — the viewer pane is the
-        # truth check; thumbnails belong to the rail.
+        # The literal history walk: the nearest newer (previous) or older
+        # (next) run by id — the record is the truth, the page's rail
+        # window is not the boundary. Failed runs stay out of the walk
+        # (they carry no image to browse) and so do discarded tombstones.
+        # nil is an end; the controller clamps.
+        def newer_neighbor
+          Comfy::Run.where(discarded_at: nil).where.not(status: 'failed')
+            .where(id: (@run.id + 1)..).minimum(:id)&.to_s
+        end
+
+        def older_neighbor
+          Comfy::Run.where(discarded_at: nil).where.not(status: 'failed')
+            .where(id: ...@run.id).maximum(:id)&.to_s
+        end
+
+        # The first final output that actually carries its image at full
+        # size — the viewer pane is the truth check; thumbnails belong to
+        # the rail. Empty rows (a listener killed between create and
+        # attach) are walked past, not shown as missing.
         def image_url
-          output = @run.outputs.order(:id).first
-          return unless output&.image&.attached?
+          output = @run.outputs.order(:id).detect { |candidate| candidate.image.attached? }
+          return unless output
 
           Rails.application.routes.url_helpers.rails_blob_url(output.image, only_path: true)
         end

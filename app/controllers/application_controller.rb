@@ -21,12 +21,15 @@ class ApplicationController < ActionController::Base
   end
 
   # The rail's runs, newest first — eager-loading each run's outputs so
-  # the thumbnail mapping stays one query per table. Shared by every
-  # surface that shows the rail.
+  # the thumbnail mapping stays one query per table. Failed runs stay out
+  # of the history (rsl, 2026-12-13): the rail browses images, and a
+  # failure's dashed tile was noise; the record keeps them for the
+  # diagnostics the run view shows. Shared by every surface that shows
+  # the rail.
   # :reek:UtilityFunction -- a shared lookup, deliberately on the base
   # controller so every surface reaches it as plain `rail_runs`.
   def rail_runs
-    Comfy::Run.order(id: :desc).limit(10).includes(:outputs)
+    Comfy::Run.where(discarded_at: nil).where.not(status: 'failed').order(id: :desc).limit(10).includes(:outputs)
   end
 
   private

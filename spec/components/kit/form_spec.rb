@@ -9,8 +9,9 @@ RSpec.describe Components::Kit::Form do
     folds = form.css('.kit-fold')
 
     expect(folds.map { |fold| fold['data-kit--fold-scope'] }).to all(eq('t2i'))
-    expect(folds.count).to eq(4)
-    expect(folds.map { |fold| fold.at('.kit-fold-trigger').children.find(&:text?).text.strip }).to eq(%w[Model Prompt LoRAs Settings])
+    expect(folds.count).to eq(5)
+    expect(folds.map { |fold| fold.at('.kit-fold-trigger').children.find(&:text?).text.strip })
+      .to eq(['Model', 'Prompt', 'LoRAs', 'Settings', 'Print finishing'])
     expect(folds.first.at('.kit-fold-trigger')['aria-expanded']).to eq('true')
     expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('true')
     expect(folds.last.at('.kit-fold-trigger')['aria-expanded']).to eq('false')
@@ -29,8 +30,7 @@ RSpec.describe Components::Kit::Form do
 
     expect(triggers.first.at('.kit-fold-summary')).to be_nil
     expect(triggers[3].at('.kit-fold-summary').text)
-      .to eq('4:5 · 2048 · 20 · 1')
-  end
+      .to eq('4:5 · 2048 · 20 · 1')  end
 
   it 'reads scoped fold overrides by the cookie key the client writes' do
     form = Nokogiri::HTML.fragment(
@@ -48,12 +48,27 @@ RSpec.describe Components::Kit::Form do
 
   it 'lets fold states override the spec open flag by label' do
     form = Nokogiri::HTML.fragment(
-      Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}, fold_states: { 'Prompt' => false, 'Settings' => true }).call
+      Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: {}, fold_states: { 'Prompt' => false, 'Print finishing' => true }).call
     )
     folds = form.css('.kit-fold')
 
     expect(folds[1].at('.kit-fold-trigger')['aria-expanded']).to eq('false')
     expect(folds.last.at('.kit-fold-trigger')['aria-expanded']).to eq('true')
+  end
+
+  it 'groups the print-finishing knobs into toggle cells — the toggle plus its followers' do
+    form = Nokogiri::HTML.fragment(
+      Components::Kit::Form.new(spec: Comfy::FormSpec::T2I, values: { 'sharpen_on' => 'false' }).call
+    )
+    fold = form.css('.kit-fold').last
+    cells = fold.css('.kit-toggle-cell')
+
+    expect(cells.count).to eq(4)
+    expect(cells[0].css('.kit-toggle-cell-knobs input')).not_to be_empty
+    expect(cells[0].css('.kit-toggle-cell-knobs input[name=sharpen_amount]')).not_to be_empty
+    expect(cells[0].at('input[type=checkbox]')['checked']).to be_nil
+    expect(cells[0][:class]).to include('is-off')
+    expect(cells[3].at('input[type=checkbox][name=dither_on]')).to be_truthy
   end
 
   it 'renders display-only without a url — no action, no submit' do

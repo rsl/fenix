@@ -102,17 +102,71 @@ module Components
         end
       end
 
-      # A scalar group's body: one Knob per declared knob, in spec order.
+      # A scalar group's body: one Knob per declared knob, in spec order —
+      # except toggle knobs, which open a ToggleCell: the toggle plus the
+      # knobs that follow it render inside the cell until the next toggle.
+      # The spec's knob order IS the cell structure; groups without
+      # toggles render exactly as before.
       def render_group_knobs(group)
-        group.knobs.each do |knob|
-          render Knob.new(
-            knob: knob,
-            value: @values[knob.key],
-            name: knob.key.to_s,
-            last_seed: @last_seed,
-            error: @errors[knob.key],
-          )
+        cells(group.knobs).each do |cell|
+          if cell[:toggle]
+            render_cell(cell)
+          else
+            cell[:knobs].each { |knob| render_knob(knob) }
+          end
         end
+      end
+
+      # The chunking: a toggle opens a cell and gathers followers; before
+      # the first toggle (and after each cell closes), plain knobs stand
+      # alone. The toggle knob rides inside its own chunk's list; the
+      # cell skips it.
+      # :reek:NilCheck -- chunks.last[:toggle] IS the "is this a cell"
+      # fact: nil means a plain chunk, a knob means a toggle cell.
+      def cells(knobs)
+        knobs.each_with_object([]) do |knob, chunks|
+          if knob.kind == :toggle
+            chunks << { toggle: knob, knobs: [] }
+          elsif chunks.empty? || chunks.last[:toggle].nil?
+            chunks << { toggle: nil, knobs: [] }
+          end
+          chunks.last[:knobs] << knob
+        end
+      end
+
+      def render_cell(cell)
+        toggle = cell.fetch(:toggle)
+
+        render ToggleCell.new(
+          title: toggle.label,
+          name: toggle.key.to_s,
+          checked: cell_checked?(toggle),
+        ) do
+          cell[:knobs].each { |knob| render_knob(knob) unless knob == toggle }
+        end
+      end
+
+      def render_knob(knob)
+        render Knob.new(
+          knob: knob,
+          value: @values[knob.key],
+          name: knob.key.to_s,
+          last_seed: @last_seed,
+          error: @errors[knob.key],
+        )
+      end
+
+      # The toggle's checked state: the posted value maps strictly — an
+      # absent value takes the spec default. The values hash arrives both
+      # ways (symbolized from a bounce re-render, string-keyed from the
+      # session draft), so the lookup tries the key both shapes; nil is
+      # the absence fact, not a value. Strings 'true'/'false' are the
+      # posted vocabulary; booleans pass through.
+      # :reek:NilCheck -- nil is the absence fact driving the fallback.
+      def cell_checked?(toggle)
+        raw = @values[toggle.key]
+        raw = @values[toggle.key.to_s] if raw.nil?
+        raw.nil? ? toggle.default : raw.to_s == 'true'
       end
 
       # A list-typed group's body is the kit piece for its kind — the

@@ -19,4 +19,11 @@ RSpec.describe Fenix::Signals do
 
     expect(ActionCable.server).to have_received(:broadcast).with('runs:rail', changed: 7).once
   end
+
+  it 'carries the preview pixels on the run stream alone' do
+    described_class.broadcast_preview(run, 'data:image/jpeg;base64,AAAA')
+
+    expect(ActionCable.server).to have_received(:broadcast).with('runs:7', run_id: 7, preview: 'data:image/jpeg;base64,AAAA').once
+    expect(ActionCable.server).not_to have_received(:broadcast).with('runs:rail', anything)
+  end
 end

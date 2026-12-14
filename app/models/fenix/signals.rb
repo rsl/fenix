@@ -18,6 +18,13 @@ module Fenix
         broadcast_stream(RAIL_STREAM, changed: run.id)
       end
 
+      # A preview frame for the in-flight run — ephemeral pixels, never
+      # record state, so the broadcast carries the image itself and the
+      # slot paints it as decoration. The record still rules on reload.
+      def broadcast_preview(run, data_url)
+        broadcast_stream(stream_for(run), run_id: run.id, preview: data_url)
+      end
+
       private
 
       def broadcast_stream(stream, payload)

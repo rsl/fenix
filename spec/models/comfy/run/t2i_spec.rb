@@ -258,4 +258,54 @@ RSpec.describe Comfy::Run::T2I do
       end.to raise_error(ArgumentError, /unknown form keys/)
     end
   end
+
+  describe 'the batch queue' do
+    def expect_invalid
+      yield
+      raise 'expected the submit to bounce'
+    rescue ActiveRecord::RecordInvalid => invalid
+      invalid.record
+    end
+
+    it 'queues N copies of the submitted state, returning the first' do
+      runs = described_class.submit_from_form!(
+        model: 'krea_2', idea: 'a lighthouse in fog', expander: 'none', depth: 'lean',
+        aspect: '4:5', resolution: '2048', batch: '4',
+      )
+
+      batch = described_class.order(:id).last(4)
+      expect(runs).to eq(batch.first)
+      expect(batch).to all(be_queued)
+      expect(batch.map(&:base_prompt)).to all(eq('a lighthouse in fog'))
+    end
+
+    it 'rolls a distinct seed per copy when the knob is blank' do
+      described_class.submit_from_form!(
+        model: 'krea_2', idea: 'a lighthouse in fog', expander: 'none', depth: 'lean', batch: '4',
+      )
+
+      seeds = described_class.order(:id).last(4).map(&:seed)
+      expect(seeds).to all(match(/\A\d+\z/))
+      expect(seeds.uniq.size).to eq(4)
+    end
+
+    it 'walks a pinned seed +1 per copy so a batch samples distinct results' do
+      described_class.submit_from_form!(
+        model: 'krea_2', idea: 'a lighthouse in fog', expander: 'none', depth: 'lean', batch: '4', seed: '100',
+      )
+
+      expect(described_class.order(:id).last(4).map(&:seed)).to eq(%w[100 101 102 103])
+    end
+
+    it 'bounces a tampered batch count on its form key, creating nothing' do
+      invalid = expect_invalid do
+        described_class.submit_from_form!(
+          model: 'krea_2', idea: 'a lighthouse in fog', expander: 'none', depth: 'lean', batch: '9',
+        )
+      end
+
+      expect(Comfy::Run::T2I.form_error_messages(invalid)).to include(batch: 'is not a valid choice')
+      expect(described_class.count).to eq(0)
+    end
+  end
 end

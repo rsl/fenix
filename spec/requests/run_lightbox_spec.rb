@@ -12,12 +12,14 @@ RSpec.describe 'The run lightbox fragment', type: :request do
     Nokogiri::HTML(response.body)
   end
 
-  before { get "/runs/#{ run.id }/lightbox" }
+  before { get "/t2i/runs/#{ run.id }.lightbox" }
 
-  it 'reads straight off the record — facts and status badge, no image when none exists' do
+  it 'reads straight off the record — header row, facts, no image when none exists' do
     expect(response).to have_http_status(:ok)
     expect(fragment.at('.kit-lightbox-empty').text).to eq('No output yet')
-    expect(fragment.at('.kit-badge').text).to eq('queued')
+    expect(fragment.at('.kit-lightbox-header .kit-badge').text).to eq('queued')
+    expect(fragment.at('.kit-lightbox-run-id').text).to eq("##{ run.id }")
+    expect(fragment.at('.kit-lightbox-created').text).to be_present
     expect(fragment.at('.kit-details').text).to include('a lighthouse in fog')
   end
 
@@ -25,9 +27,16 @@ RSpec.describe 'The run lightbox fragment', type: :request do
     run.outputs.create!(node_id: 'save.save', variant: 'final')
       .image.attach(io: StringIO.new(png), filename: 'out.png', content_type: 'image/png')
 
-    get "/runs/#{ run.id }/lightbox"
+    get "/t2i/runs/#{ run.id }.lightbox"
 
     expect(fragment.at('img.kit-lightbox-image')['src']).to be_present
+  end
+
+  it 'groups the facts under fenix names with a divider between groups' do
+    names = fragment.css('.kit-details-group-name').map(&:text)
+
+    expect(names).to eq(%w[Identity Sampler Mix Timing])
+    expect(fragment.css('.kit-details-group').count).to eq(4)
   end
 
   # A 1×1 transparent PNG — enough bytes for Active Storage to call it an

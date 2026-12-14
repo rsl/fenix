@@ -6,8 +6,32 @@ module Comfy
       # The form vocabulary — the keys the t2i form posts, in spec order.
       # loras and triggers are structured (loras[NAME][active/strength],
       # triggers[]), not scalars.
+      # The form contract's keys, verbatim — anything else posted is a
+      # programming error and raises in form_values.
       FORM_KEYS = %i[
-        model idea expander depth aspect resolution seed steps sampler scheduler shift cfg loras triggers
+        model
+        idea
+        expander
+        depth
+        aspect
+        resolution
+        seed
+        steps
+        sampler
+        scheduler
+        shift
+        cfg
+        loras
+        triggers
+        sharpen_on
+        sharpen_amount
+        halation_on
+        halation_preset
+        halation_strength
+        grain_on
+        grain_weight
+        dither_on
+        dither_strength
       ].freeze
 
       # Errors keyed for the form: columns that carry a form key by another
@@ -128,6 +152,29 @@ module Comfy
           sampler_name: resolved.call(:sampler),
           scheduler_name: resolved.call(:scheduler),
           shift: resolved.call(:shift),
+          **form_post_parameters(resolved),
+        }
+      end
+
+      # The print-finishing knobs. The presence-resolved callable is safe
+      # for toggles after all: an unchecked box posts 'false', whose
+      # .presence is the truthy string 'false' — it reaches the coercion
+      # and maps to false; a true absence falls to the spec default.
+      # :reek:DuplicateMethodCall and Metrics/AbcSize -- one mapping line
+      # per knob; the knob list is the contract's size.
+      # rubocop:disable-next Metrics/AbcSize -- the knob list is the
+      # contract's size; a hash loop would hide the members.
+      def self.form_post_parameters(resolved)
+        {
+          sharpen_on: Parameters.coerce_flag(resolved.call(:sharpen_on)),
+          sharpen_amount: Float(resolved.call(:sharpen_amount)),
+          halation_on: Parameters.coerce_flag(resolved.call(:halation_on)),
+          halation_preset: String(resolved.call(:halation_preset)),
+          halation_strength: Float(resolved.call(:halation_strength)),
+          grain_on: Parameters.coerce_flag(resolved.call(:grain_on)),
+          grain_weight: Float(resolved.call(:grain_weight)),
+          dither_on: Parameters.coerce_flag(resolved.call(:dither_on)),
+          dither_strength: Float(resolved.call(:dither_strength)),
         }
       end
 

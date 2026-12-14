@@ -49,7 +49,7 @@ module Components
                 fold_states: @fold_states,
                 errors: @errors,
                 scope: 't2i',
-                reset_url: '/runs/t2i/reset',
+                reset_url: '/t2i/runs/reset',
                 lora_options: @lora_options,
                 lora_words: @lora_words,
               ),

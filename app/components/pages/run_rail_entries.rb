@@ -18,10 +18,10 @@ module Components
             label: run.base_prompt.truncate(48),
             status: run.status,
             tone: RunStatusTone.tone_for(run),
-            href: "/runs/#{ run.id }",
+            href: "/t2i/runs/#{ run.id }",
             duration: RunDuration.label(run),
             thumb: thumb_url(run),
-            lightbox_url: "/runs/#{ run.id }/lightbox",
+            lightbox_url: "/t2i/runs/#{ run.id }.lightbox",
           }
         end
       end

@@ -20,8 +20,12 @@ module Comfy
       @groups = []
     end
 
-    def group(key, label:, open: false, summary: nil, &block)
-      group = Group.new(key: key, label: label, open: open, summary: summary)
+    # inline: the group skips the fold flow and rides the submit row —
+    # Kit::Form renders its knobs inside the form-actions bar (the batch
+    # count's home), still part of the same vocabulary, permit, and
+    # validation as every other knob.
+    def group(key, label:, open: false, summary: nil, inline: false, &block)
+      group = Group.new(key: key, label: label, open: open, summary: summary, inline: inline)
       groups << group
       @current = group
       block.call

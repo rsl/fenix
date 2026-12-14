@@ -44,6 +44,13 @@ module Comfy
       number :cfg, bounds: 1.0..8.0, step: 0.05, default: preset.fetch(:cfg)
     end
 
+    # The submit row's batch queue — chimera's count selector carried
+    # over, living beside the submit button: submit queues N copies of
+    # the submitted state, each rolling its own seed, walking the box FIFO.
+    group :batch_queue, label: 'Batch', inline: true do
+      select :batch, options: %w[1 2 4 8 16], default: '1'
+    end
+
     # The print-finishing zone — one fold, not four: sharpening, halation,
     # grain, and dither nested into the same body (the plan's phase 9
     # shape). Each stage opens a toggle cell; the knobs that follow it

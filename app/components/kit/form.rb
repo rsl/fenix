@@ -63,7 +63,7 @@ module Components
       end
 
       def render_knobs
-        @spec.groups.each { |group| render_group(group) }
+        @spec.groups.each { |group| render_group(group) unless group.inline }
       end
 
       # A live form carries the draft controller — unsubmitted edits debounce
@@ -235,11 +235,24 @@ module Components
       # A form without a url renders no submit affordance — display-only by
       # contract. Reset rides the same form via formaction — the values post
       # along, the reset route ignores them and clears the mode's draft.
+      # Inline groups ride here too: their knobs stand beside the buttons,
+      # compact, instead of in a fold.
       def render_submit
         div(class: 'kit-form-actions') do
+          render_inline_groups
           button(class: 'kit-submit', type: 'submit') { 'Submit' }
           if @reset_url
             button(class: 'kit-reset', type: 'submit', formaction: @reset_url, formmethod: 'post') { 'Reset' }
+          end
+        end
+      end
+
+      # Inline groups' knobs stand beside the buttons — the batch count's
+      # home — compact, not in a fold.
+      def render_inline_groups
+        @spec.groups.select(&:inline).each do |group|
+          div(class: 'kit-form-inline-group') do
+            group.knobs.each { |knob| render_knob(knob) }
           end
         end
       end

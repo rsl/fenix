@@ -4,14 +4,15 @@
 module Comfy
   class FormSpec
     class Group
-      attr_reader :key, :label, :open, :knobs, :summary
+      attr_reader :key, :label, :open, :knobs, :summary, :inline
       attr_accessor :list
 
-      def initialize(key:, label:, open:, summary: nil)
+      def initialize(key:, label:, open:, summary: nil, inline: false)
         @key = key
         @label = label
         @open = open
         @summary = summary
+        @inline = inline
         @knobs = []
       end
 

@@ -32,6 +32,7 @@ module Comfy
         grain_weight
         dither_on
         dither_strength
+        batch
       ].freeze
 
       # Errors keyed for the form: columns that carry a form key by another
@@ -86,17 +87,56 @@ module Comfy
       # record's errors back onto form keys for re-display.
       def self.submit_from_form!(form_params)
         values = form_values(form_params)
-        run = new(
+        submit_batch!(values).first
+      end
+
+      # The batch queue (chimera's carried over): the form's batch knob
+      # queues N copies of the submitted state. Every record is built
+      # from the same values, but each rolls its own seed — a blank seed
+      # is the norm, a pinned seed walks +1 per copy so a batch still
+      # samples N distinct results. Each create enqueues its own job; the
+      # gate serializes the batch FIFO on the box.
+      # :reek:TooManyStatements — one coherent walk — splitting it would scatter the invariant
+      def self.submit_batch!(values)
+        first = build_submitted_run(values, submitted_seed(values, 0))
+        validate_form_selections!(first, values)
+        first.save!(context: :submit)
+        [first] + (1...batch_count(values)).map do |index|
+          build_submitted_run(values, submitted_seed(values, index)).tap do |run|
+            run.save!(context: :submit)
+          end
+        end
+      end
+
+      # Called only after validate_form_selections! has checked the batch
+      # knob against its options — a tampered count never reaches here.
+      def self.batch_count(values)
+        values.fetch(:batch, '1').to_i
+      end
+
+      # Blank seed: each copy rolls its own (chimera's rule). A pinned
+      # seed walks +1 per copy so a batch still samples N distinct results
+      # — the first copy stores the pinned value verbatim, so the format
+      # validation still bounces a non-numeric pin.
+      # :reek:NilCheck -- blank vs pinned is the real branch: blank rolls,
+      # pinned walks.
+      def self.submitted_seed(values, index)
+        pinned = values[:seed].presence
+        return generate_seed if pinned.nil?
+        return pinned if index.zero?
+
+        (pinned.to_i + index).to_s
+      end
+
+      def self.build_submitted_run(values, seed)
+        new(
           model: values[:model],
           base_prompt: values[:idea],
-          seed: values[:seed].presence || generate_seed,
+          seed: seed,
           params: form_parameters(values),
           expander_class: values[:expander] == 'none' ? nil : values[:expander],
           expander_depth: values[:depth],
         )
-        validate_form_selections!(run, values)
-        run.save!(context: :submit)
-        run
       end
 
       def self.form_error_messages(record)

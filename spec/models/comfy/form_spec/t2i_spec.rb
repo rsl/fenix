@@ -37,6 +37,11 @@ RSpec.describe Comfy::FormSpec::T2I do
     )
     expect(settings.knobs.map(&:key))
       .to eq(%i[aspect resolution seed steps sampler scheduler shift cfg])
+
+    batch_queue = spec.groups.detect { |group| group.key == :batch_queue }
+
+    expect(batch_queue).to have_attributes(key: :batch_queue, label: 'Batch', inline: true)
+    expect(batch_queue.knobs.map(&:key)).to eq(%i[batch])
   end
 
   it 'keeps the print-finishing stages in one fold, toggle cells opening each stage' do

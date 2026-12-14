@@ -11,10 +11,36 @@ module Comfy
       class Parameters
         include Comparable
 
-        attr_reader :width, :height, :cfg, :steps, :sampler_name, :scheduler_name, :shift, :loras, :triggers
+        attr_reader :width, :height, :cfg, :steps, :sampler_name, :scheduler_name, :shift, :loras, :triggers,
+          :sharpen_on, :sharpen_amount, :halation_on, :halation_preset, :halation_strength,
+          :grain_on, :grain_weight, :dither_on, :dither_strength
+
+        # The halation presets — the box's own select vocabulary
+        # (/object_info, probed 2026-12-13); the form spec's options and
+        # this coercion read the one list.
+        PRESETS = ['CineStill 800T', 'Vision3 subtle', 'B&W plate', 'Custom'].freeze
 
         def self.members
-          %i[width height cfg steps sampler_name scheduler_name shift loras triggers]
+          %i[
+            width
+            height
+            cfg
+            steps
+            sampler_name
+            scheduler_name
+            shift
+            loras
+            triggers
+            sharpen_on
+            sharpen_amount
+            halation_on
+            halation_preset
+            halation_strength
+            grain_on
+            grain_weight
+            dither_on
+            dither_strength
+          ]
         end
 
         def self.from_hash(hash)
@@ -56,13 +82,64 @@ module Comfy
           phrases.freeze
         end
 
+        # The stage toggles: strictly true/false at the boundary — booleans
+        # pass, the kit's posted strings ('true' from the checked box,
+        # 'false' from the hidden off field) map, anything else raises.
+        def self.coerce_flag(raw)
+          return raw if raw.in?([true, false])
+
+          case raw.to_s
+          when 'true', 'on' then true
+          when 'false', 'off', '' then false
+          else raise ArgumentError, "not a stage flag: #{ raw.inspect }"
+          end
+        end
+
+        def self.coerce_number(raw)
+          Float(raw)
+        end
+
+        def self.coerce_preset(raw)
+          value = String(raw)
+          raise ArgumentError, "not a halation preset: #{ raw.inspect }" if PRESETS.exclude?(value)
+
+          value
+        end
+
         # :reek:ControlParameter -- nil is the stored-JSON absent-key state
         # (older rows, sliced hashes): coerced to the empty shape at the
         # boundary, never branched on afterward.
         # :reek:LongParameterList -- the closed params shape, one keyword
         # per member, each with its own coercion; a members.each loop would
         # hide the strictness this class exists to enforce.
-        def initialize(width:, height:, cfg:, steps:, sampler_name:, scheduler_name:, shift:, loras: [], triggers: [])
+        # :reek:BooleanParameter -- the stage toggles ARE booleans; wrapping
+        # them in a state enum would dress up a two-valued fact.
+        # :reek:DuplicateMethodCall and Metrics/AbcSize -- every member
+        # takes its own coercion; one call per member is the strictness,
+        # not a repetition to factor away.
+        # rubocop:disable Metrics/AbcSize, Metrics/MethodLength -- same
+        # why: the member list is the contract's size.
+        def initialize(
+          width:,
+          height:,
+          cfg:,
+          steps:,
+          sampler_name:,
+          scheduler_name:,
+          shift:,
+          loras: [],
+          triggers: [],
+          sharpen_on: false,
+          sharpen_amount: Comfy::Component::Sharpening::DEFAULT_AMOUNT,
+          halation_on: false,
+          halation_preset: Comfy::Component::Halation::DEFAULT_PRESET,
+          halation_strength: Comfy::Component::Halation::DEFAULT_STRENGTH,
+          grain_on: false,
+          grain_weight: Comfy::Component::Grain::DEFAULT_WEIGHT,
+          dither_on: false,
+          dither_strength: Comfy::Component::Dither::DEFAULT_STRENGTH
+        )
+          coercions = self.class
           @width = Integer(width)
           @height = Integer(height)
           @cfg = Float(cfg)
@@ -70,23 +147,23 @@ module Comfy
           @sampler_name = String(sampler_name)
           @scheduler_name = String(scheduler_name)
           @shift = Float(shift)
-          @loras = self.class.coerce_loras(loras || [])
-          @triggers = self.class.coerce_triggers(triggers || [])
+          @loras = coercions.coerce_loras(loras || [])
+          @triggers = coercions.coerce_triggers(triggers || [])
+          @sharpen_on = coercions.coerce_flag(sharpen_on)
+          @sharpen_amount = coercions.coerce_number(sharpen_amount)
+          @halation_on = coercions.coerce_flag(halation_on)
+          @halation_preset = coercions.coerce_preset(halation_preset)
+          @halation_strength = coercions.coerce_number(halation_strength)
+          @grain_on = coercions.coerce_flag(grain_on)
+          @grain_weight = coercions.coerce_number(grain_weight)
+          @dither_on = coercions.coerce_flag(dither_on)
+          @dither_strength = coercions.coerce_number(dither_strength)
           freeze
         end
+        # rubocop:enable Metrics/AbcSize, Metrics/MethodLength
 
         def to_h
-          {
-            width: width,
-            height: height,
-            cfg: cfg,
-            steps: steps,
-            sampler_name: sampler_name,
-            scheduler_name: scheduler_name,
-            shift: shift,
-            loras: loras,
-            triggers: triggers,
-          }
+          self.class.members.index_with { |member| public_send(member) }
         end
 
         def <=>(other)

@@ -7,6 +7,10 @@ RSpec.describe Comfy::Run::T2I::Parameters do
     {
       width: 832, height: 1216, cfg: 3.5,
       steps: 20, sampler_name: 'euler_ancestral', scheduler_name: 'radiance_shift', shift: 1.73,
+      sharpen_on: true, sharpen_amount: 60.0,
+      halation_on: true, halation_preset: 'Vision3 subtle', halation_strength: 0.4,
+      grain_on: false, grain_weight: 0.15,
+      dither_on: false, dither_strength: 0.07,
     }.merge(overrides)
   end
 
@@ -105,6 +109,15 @@ RSpec.describe Comfy::Run::T2I::Parameters do
       parameters = described_class.new(**full_attributes)
 
       expect(parameters.to_h).to eq(full_attributes.merge(loras: [], triggers: []))
+    end
+  end
+
+  describe 'stage flags' do
+    it 'maps the kit strings and booleans, raising on junk' do
+      expect(described_class.coerce_flag('true')).to be(true)
+      expect(described_class.coerce_flag('false')).to be(false)
+      expect(described_class.coerce_flag(false)).to be(false)
+      expect { described_class.coerce_flag('maybe') }.to raise_error(ArgumentError, /not a stage flag/)
     end
   end
 

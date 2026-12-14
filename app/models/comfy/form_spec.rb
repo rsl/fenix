@@ -2,6 +2,9 @@
 # collects: ordered groups of knobs, each knob one kind from a closed
 # vocabulary. Presentation only — Kit::Form is the only consumer. Unknown
 # kinds and duplicate keys raise at definition.
+# :reek:DataClump -- (key, **attributes) is the DSL's knob-declaration
+# signature, structural across the kind methods; a struct would dress up
+# the vocabulary, not simplify it.
 module Comfy
   class FormSpec
     attr_reader :groups
@@ -40,6 +43,10 @@ module Comfy
 
     def seed(key)
       current.add(Knob::Seed.new(key: key))
+    end
+
+    def toggle(key, **attributes)
+      current.add(Knob::Toggle.new(key: key, **attributes))
     end
 
     # A list-typed group body — not a knob, a structured collection the

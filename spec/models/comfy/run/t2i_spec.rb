@@ -19,6 +19,10 @@ RSpec.describe Comfy::Run::T2I do
         width: 832, height: 1216, cfg: 3.5,
         steps: 24, sampler_name: 'euler', scheduler_name: 'karras', shift: 2.5,
         loras: [], triggers: [],
+        sharpen_on: false, sharpen_amount: 75.0,
+        halation_on: false, halation_preset: 'CineStill 800T', halation_strength: 0.35,
+        grain_on: false, grain_weight: 0.2,
+        dither_on: false, dither_strength: 0.07,
       )
     end
 

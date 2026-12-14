@@ -9,7 +9,7 @@ module Comfy
       delegate :kind, to: :class
 
       def self.registry
-        { text: Text, number: Number, select: Select, seed: Seed }
+        { text: Text, number: Number, select: Select, seed: Seed, toggle: Toggle }
       end
 
       def self.kind

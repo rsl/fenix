@@ -27,7 +27,7 @@ RSpec.describe Comfy::FormSpec::T2I do
   end
 
   it 'merges dimensions, seed, and the sampler tail into one Settings fold' do
-    settings = spec.groups.last
+    settings = spec.groups.detect { |group| group.key == :settings }
 
     expect(settings).to have_attributes(
       key: :settings,
@@ -37,6 +37,20 @@ RSpec.describe Comfy::FormSpec::T2I do
     )
     expect(settings.knobs.map(&:key))
       .to eq(%i[aspect resolution seed steps sampler scheduler shift cfg])
+  end
+
+  it 'keeps the print-finishing stages in one fold, toggle cells opening each stage' do
+    post = spec.groups.last
+
+    expect(post).to have_attributes(key: :post, label: 'Print finishing', open: false)
+    expect(post.knobs.map(&:key)).to eq(%i[
+      sharpen_on sharpen_amount
+      halation_on halation_preset halation_strength
+      grain_on grain_weight
+      dither_on dither_strength
+    ])
+    expect(post.knobs.select { |knob| knob.kind == :toggle }.map(&:default))
+      .to eq([true, true, true, false])
   end
 
   it 'offers the aspect ratios and resolution budgets instead of raw dimensions' do

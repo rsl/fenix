@@ -43,5 +43,29 @@ module Comfy
       number :shift, bounds: 0.0..100.0, step: 0.05, default: preset.fetch(:shift), half: true
       number :cfg, bounds: 1.0..8.0, step: 0.05, default: preset.fetch(:cfg)
     end
+
+    # The print-finishing zone — one fold, not four: sharpening, halation,
+    # grain, and dither nested into the same body (the plan's phase 9
+    # shape). Each stage opens a toggle cell; the knobs that follow it
+    # render inline in that cell until the next toggle. Stage defaults
+    # follow chimera's chain: sharpening/halation/grain on, dither off —
+    # the dither is a banding fix, applied when a print needs it. The
+    # amount cap is the box's own max (150); past it the save silently
+    # drops (chimera's sharpen_max note).
+    # rubocop:disable Metrics/BlockLength -- the spec IS a declaration
+    # block; splitting it would scatter the vocabulary.
+    group :post, label: 'Print finishing' do
+      toggle :sharpen_on, default: true
+      number :sharpen_amount, bounds: 0.0..150.0, step: 1, default: Comfy::Component::Sharpening::DEFAULT_AMOUNT
+      toggle :halation_on, default: true
+      select :halation_preset, options: Comfy::Run::T2I::Parameters::PRESETS,
+        default: Comfy::Component::Halation::DEFAULT_PRESET
+      number :halation_strength, bounds: 0.0..1.0, step: 0.05, default: Comfy::Component::Halation::DEFAULT_STRENGTH
+      toggle :grain_on, default: true
+      number :grain_weight, bounds: 0.0..1.0, step: 0.05, default: Comfy::Component::Grain::DEFAULT_WEIGHT
+      toggle :dither_on, default: false
+      number :dither_strength, bounds: 0.0..1.0, step: 0.01, default: Comfy::Component::Dither::DEFAULT_STRENGTH
+    end
+    # rubocop:enable Metrics/BlockLength
   end
 end

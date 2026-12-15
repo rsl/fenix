@@ -164,15 +164,18 @@ def spawn_web
 end
 
 # The jobs process boots with reloading off (development.rb gates on the
-# FENIX_JOBS marker) — immune to the reloader wedge.
+# FENIX_JOBS marker) — immune to the reloader wedge. One lane: the runs
+# queue executes a single job at a time — the gate's one-run-at-a-time
+# law made structural, so concurrent walks can't race the box or each
+# other (the 70/71 double-claim). Held retries still cycle within the
+# one thread.
 def spawn_jobs
-  # One lane: the runs queue executes a single job at a time — the gate's
-  # one-run-at-a-time law made structural, so concurrent walks can't race
-  # the box or each other (the 70/71 double-claim). Held retries still
-  # cycle within the one thread.
-  runs = spawn_managed(:runs, ['./bin/good_job'],
-                       { 'FENIX_JOBS' => '1', 'GOOD_JOB_QUEUES' => 'runs', 'GOOD_JOB_MAX_THREADS' => '1' })
-  [runs]
+  env = {
+    'FENIX_JOBS' => '1',
+    'GOOD_JOB_QUEUES' => 'runs',
+    'GOOD_JOB_MAX_THREADS' => '1',
+  }
+  [spawn_managed(:runs, ['./bin/good_job'], env)]
 end
 
 def started_message(spawned, jobs, tailwind)

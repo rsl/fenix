@@ -8,9 +8,7 @@
 # nothing: the gate reads GATE_STATUSES, so a queue paused by a breaker
 # still leaves the box free.
 module Comfy
-  class Gate
-    class Held < StandardError; end
-
+  module Gate
     # Postgres advisory-lock key serializing claim! across jobs processes.
     GATE_LOCK_KEY = 320_001
 

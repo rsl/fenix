@@ -9,10 +9,6 @@
 # fallback, no silent degradation: an unusable response is a failed
 # expansion stage, never a prompt.
 module LLMExpansion
-  class Failed < StandardError; end
-
-  class TransientError < StandardError; end
-
   # The keys are the expander_class column values as stored — strings,
   # not symbols.
   CLASSES = {

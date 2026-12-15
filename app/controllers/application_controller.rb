@@ -5,6 +5,8 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  private
+
   # The visitor's fold preferences, from the cookie the fold controller
   # writes — so the form renders in their collapsed state and reloads
   # don't flash the server default before JS corrects it. Shared by every
@@ -31,8 +33,6 @@ class ApplicationController < ActionController::Base
   def rail_runs
     Comfy::Run.where(discarded_at: nil).where.not(status: 'failed').order(id: :desc).limit(10).includes(:outputs)
   end
-
-  private
 
   # Tolerates raw and percent-encoded cookie values — the JS writer
   # encodes; cookie decoding differs across the stack. Values normalize to

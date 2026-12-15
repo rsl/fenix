@@ -18,11 +18,6 @@ Rails.application.routes.draw do
     get "runs/:id" => "runs#show", as: :run
   end
 
-  # Addresses from before the namespacing — two redirect shims, deletable
-  # once the bookmarks drain.
-  get "runs/rail", to: redirect("/t2i/runs")
-  get "runs/:id", to: redirect { |path_params, _request| "/t2i/runs/#{ path_params[:id] }" }
-
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   get "up" => "rails/health#show", as: :rails_health_check
 end

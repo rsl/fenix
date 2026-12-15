@@ -142,19 +142,3 @@ RSpec.describe 'The run rail reload target', type: :request do
     expect(response.body).to include('run-rail')
   end
 end
-
-RSpec.describe 'The legacy run addresses', type: :request do
-  it 'redirects the old member address to the namespaced one' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog', params: Comfy::Run::T2I::ParametersCoder.default)
-
-    get "/runs/#{ run.id }"
-
-    expect(response).to redirect_to("/t2i/runs/#{ run.id }")
-  end
-
-  it 'redirects the old rail address' do
-    get '/runs/rail'
-
-    expect(response).to redirect_to('/t2i/runs')
-  end
-end

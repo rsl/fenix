@@ -3,6 +3,8 @@
 require 'rails_helper'
 
 RSpec.describe 'Submitting a t2i run', type: :request do
+  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+
   it 'lands a queued run and returns to the workspace — the rail picks it up live' do
     post '/t2i/runs', params: { model: 'krea_2', idea: 'a lighthouse in fog', expander: 'natural_language', depth: 'lean', aspect: '4:5', resolution: '2048' }
 
@@ -111,6 +113,8 @@ RSpec.describe 'The run view', type: :request do
   # shell — the dialog opens from the address itself via lightbox
   # controller, so the server-side contract is the shell plus the run's
   # embed address reachable on the rail.
+  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+
   it 'renders the workspace shell at the run address' do
     run = Comfy::Run::T2I.submit_from_form!(model: 'krea_2', idea: 'a lighthouse in fog')
 

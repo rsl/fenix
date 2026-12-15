@@ -878,11 +878,12 @@ Layout/FirstHashElementIndentation:
   # but it can be overridden by setting this parameter.
   IndentationWidth: ~
 
+# Updated Enabled to true
 Layout/FirstHashElementLineBreak:
   Description: >-
                  Checks for a line break before the first element in a
                  multi-line hash.
-  Enabled: false
+  Enabled: true
   VersionAdded: '0.49'
   AllowMultilineFinalElement: false
 

@@ -15,13 +15,15 @@ module Comfy
       def self.nodes_for(params)
         return {} unless params[:dither_on]
 
-        { dither: {
-          binding: Comfy::Node::ChimeraDither,
-          fields: {
-            image: port(:images),
-            strength: '{param:dither_strength}',
+        {
+          dither: {
+            binding: Comfy::Node::ChimeraDither,
+            fields: {
+              image: port(:images),
+              strength: '{param:dither_strength}',
+            },
           },
-        } }
+        }
       end
     end
   end

@@ -15,13 +15,15 @@ module Comfy
       def self.nodes_for(params)
         return {} unless params[:grain_on]
 
-        { grain: {
-          binding: Comfy::Node::ImageGrainAdd,
-          fields: {
-            image: port(:images),
-            weight: '{param:grain_weight}',
+        {
+          grain: {
+            binding: Comfy::Node::ImageGrainAdd,
+            fields: {
+              image: port(:images),
+              weight: '{param:grain_weight}',
+            },
           },
-        } }
+        }
       end
     end
   end

@@ -16,22 +16,24 @@ module Comfy
       def self.nodes_for(params)
         return {} unless params[:halation_on]
 
-        { halation: {
-          binding: Comfy::Node::DarkroomHalation,
-          fields: {
-            image: port(:images),
-            preset: '{param:halation_preset}',
-            strength: '{param:halation_strength}',
-            ring_radius: 8.0,
-            tail_length: 40.0,
-            ring_tail_balance: 0.65,
-            ah_strength: 0.4,
-            halo_r: 1.0,
-            halo_g: 0.32,
-            halo_b: 0.1,
-            highlight_knee: 0.0,
+        {
+          halation: {
+            binding: Comfy::Node::DarkroomHalation,
+            fields: {
+              image: port(:images),
+              preset: '{param:halation_preset}',
+              strength: '{param:halation_strength}',
+              ring_radius: 8.0,
+              tail_length: 40.0,
+              ring_tail_balance: 0.65,
+              ah_strength: 0.4,
+              halo_r: 1.0,
+              halo_g: 0.32,
+              halo_b: 0.1,
+              highlight_knee: 0.0,
+            },
           },
-        } }
+        }
       end
     end
   end

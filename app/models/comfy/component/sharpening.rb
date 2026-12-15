@@ -26,17 +26,19 @@ module Comfy
       def self.nodes_for(params)
         return {} unless params[:sharpen_on]
 
-        { sharpening: {
-          binding: Comfy::Node::DarkroomSharpeningPro,
-          fields: {
-            image: port(:images),
-            amount: '{param:sharpen_amount}',
-            radius: 1.0,
-            detail: 25.0,
-            masking: 0.0,
-            strength: 1.0,
+        {
+          sharpening: {
+            binding: Comfy::Node::DarkroomSharpeningPro,
+            fields: {
+              image: port(:images),
+              amount: '{param:sharpen_amount}',
+              radius: 1.0,
+              detail: 25.0,
+              masking: 0.0,
+              strength: 1.0,
+            },
           },
-        } }
+        }
       end
     end
   end

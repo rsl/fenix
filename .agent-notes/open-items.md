@@ -23,4 +23,4 @@ Chimera's output rail carries furniture fenix never built — punted, not reject
 - Footer chips — when run actions exist.
 - Stranded-run mechanic — a worker restart mid-await holds the gate forever.
 - Workspace outputs region — subsumed in part by the active-slot port now under way.
-- Deferred triage: i2i, datasets, ostracons, embeddings, agent LLM; sampler/scheduler casing; breaker exercise; `.DS_Store` in storage/outputs.
+- Deferred triage: i2i, datasets, ostracons, embeddings, agent LLM; sampler/scheduler casing; breaker exercise.

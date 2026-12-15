@@ -953,11 +953,18 @@
      sidebar is the one solid card, docked full-height right, the close
      chip on its corner. The dialog element owns modality and ESC. */
   .kit-lightbox {
+    /* Anchored with inset rather than sized by 100vw: on fractional-pixel
+       viewports (iPadOS retina) 100vw can compute a hair off the real
+       layout width, and 100% against the fixed containing block snaps the
+       dialog to the true width instead. */
+    position: fixed;
+    inset: 0;
+    margin: 0;
     padding: 0;
     border: none;
     border-radius: 0;
     background: transparent;
-    width: 100vw;
+    width: 100%;
     /* dvh keeps the sidebar's bottom clear of iPadOS Safari's dynamic
        chrome — 100vh alone clipped it under the screen edge. */
     height: 100vh;
@@ -1087,6 +1094,12 @@
     min-height: 0;
     background: var(--kit-surface);
     border-left: 1px solid var(--kit-line);
+    /* 1px of surface spilled left of the border: when the grid seam lands
+       mid-pixel on a fractional viewport, the sidebar's edge antialiases
+       and a hairline of the backdrop shade shows through — the spill
+       covers the seam with solid paint and is invisible at integer
+       positions. */
+    box-shadow: -1px 0 0 0 var(--kit-surface);
     padding: 1.25rem;
   }
 

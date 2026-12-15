@@ -101,4 +101,19 @@ RSpec.describe Comfy::RunJob do
     expect(LLMExpansion).not_to have_received(:call!)
     expect(run.reload.expanded_prompt).to eq('kept expansion')
   end
+
+  it 'runs the expansion stage for a fresh expander run — the blank gate reads expanded_prompt' do
+    expanding = Comfy::Run::T2I.create!(
+      base_prompt: 'a lighthouse in fog',
+      params: Comfy::Run::T2I::ParametersCoder.default,
+      expander_class: 'natural_language',
+    )
+    allow(Pipeline::Breakers).to receive_messages(check_expansion!: nil, record_expansion_success: nil)
+    allow(LLMExpansion).to receive(:call!)
+
+    described_class.perform_now(expanding)
+
+    expect(LLMExpansion).to have_received(:call!).with(expanding)
+    expect(expanding.reload).to be_done
+  end
 end

@@ -96,9 +96,12 @@ module Comfy
     # The claimed run's walk: expansion (when configured), submit, await,
     # settle. The resume paths share it. Expansion only fires when the
     # run has no expanded prompt yet — a resumed run keeps the expansion
-    # it already got; re-rolling it would change the run's content.
+    # it already got; re-rolling it would change the run's content. The
+    # gate reads expanded_prompt, never final_prompt: final_prompt falls
+    # back to base_prompt (presence-validated at submit), so it is never
+    # blank and the stage would never fire.
     def dispatch_walk(run)
-      expand_stage(run) if run.expand? && run.final_prompt.blank?
+      expand_stage(run) if run.expand? && run.expanded_prompt.blank?
 
       prompt_id = Client.submit(graph_payload(run))
       run.render_with_prompt!(prompt_id)

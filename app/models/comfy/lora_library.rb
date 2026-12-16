@@ -126,9 +126,9 @@ module Comfy
     def normalize_name(item)
       folder = item['folder'].to_s.sub(%r{/+\z}, '')
       file = item['file_name'].to_s
-      file = "#{ file }.safetensors" unless file.match?(/\.[a-z0-9]+\z/i)
       return if file.blank?
 
+      file = "#{ file }.safetensors" unless file.match?(/\.[a-z0-9]+\z/i)
       folder.present? ? "#{ folder }/#{ file }" : file
     end
   end

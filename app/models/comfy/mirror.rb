@@ -20,7 +20,9 @@ module Comfy
 
     def self.date_shard(run, image)
       subfolder = image['subfolder'].to_s
-      subfolder.match?(/\A\d{4}-\d{2}-\d{2}\z/) ? subfolder : run.created_at.to_date.iso8601
+      return subfolder if subfolder.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+
+      (run.started_at || run.created_at).to_date.iso8601
     end
     private_class_method :date_shard
   end

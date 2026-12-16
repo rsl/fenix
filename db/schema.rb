@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_13_232510) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -48,6 +48,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_232510) do
     t.string "node_id", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["run_id", "node_id", "variant"], name: "index_comfy_outputs_on_run_node_variant", unique: true
     t.index ["run_id"], name: "index_comfy_outputs_on_run_id_and_variant"
   end
 
@@ -69,6 +70,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_13_232510) do
     t.string "model", default: "krea_2", null: false
     t.datetime "started_at"
     t.datetime "rendering_started_at"
+    t.string "runner_job_id"
     t.index ["status"], name: "index_comfy_runs_on_status"
   end
 

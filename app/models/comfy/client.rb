@@ -55,14 +55,6 @@ module Comfy
       raise Error, 'the box returned a non-JSON response to the lora library'
     end
 
-    # GET /system_stats — cheap liveness probe for the box breaker.
-    def self.reachable?
-      get('/system_stats')
-      true
-    rescue Unavailable
-      false
-    end
-
     def self.get(path)
       request(Net::HTTP::Get.new(path))
     end

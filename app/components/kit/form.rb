@@ -230,6 +230,8 @@ module Components
       def trim_number(value)
         number = Float(value)
         (number % 1).zero? ? number.to_i.to_s : number.to_s
+      rescue ArgumentError, TypeError
+        value.to_s
       end
 
       # A form without a url renders no submit affordance — display-only by

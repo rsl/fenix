@@ -64,11 +64,11 @@ module Components
           end
         end
 
-        # The run's latest output at full size — the slot is the close
-        # look; thumbnails belong to the rail below.
+        # The first output carrying its image at full size — the slot is
+        # the close look; thumbnails belong to the rail below.
         def image_url
-          output = @run.outputs.order(id: :desc).first
-          return unless output&.image&.attached?
+          output = @run.outputs.order(:id).detect { |candidate| candidate.image.attached? }
+          return unless output
 
           Rails.application.routes.url_helpers.rails_blob_url(output.image, only_path: true)
         end

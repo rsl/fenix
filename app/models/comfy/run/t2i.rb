@@ -98,14 +98,28 @@ module Comfy
       # gate serializes the batch FIFO on the box.
       # :reek:TooManyStatements — one coherent walk — splitting it would scatter the invariant
       def self.submit_batch!(values)
-        first = build_submitted_run(values, submitted_seed(values, 0))
-        validate_form_selections!(first, values)
+        validation = new
+        validate_form!(validation, values)
+        raise ActiveRecord::RecordInvalid, validation if validation.errors.any?
+
+        first = build_validated_run(validation, values, submitted_seed(values, 0))
         first.save!(context: :submit)
         [first] + (1...batch_count(values)).map do |index|
-          build_submitted_run(values, submitted_seed(values, index)).tap do |run|
+          build_validated_run(validation, values, submitted_seed(values, index)).tap do |run|
             run.save!(context: :submit)
           end
         end
+      end
+
+      # Raw values are validated before construction: Parameters and
+      # Dimensions coerce eagerly, and a tampered value must bounce as a
+      # form error rather than crash the request. Any coercion that still
+      # raises lands on :base rather than escaping as a 500.
+      def self.build_validated_run(validation, values, seed)
+        build_submitted_run(values, seed)
+      rescue ArgumentError => error
+        validation.errors.add(:base, error.message)
+        raise ActiveRecord::RecordInvalid, validation
       end
 
       # Called only after validate_form_selections! has checked the batch
@@ -129,13 +143,14 @@ module Comfy
       end
 
       def self.build_submitted_run(values, seed)
+        expander = form_value(values, :expander).to_s
         new(
           model: values[:model],
           base_prompt: values[:idea],
           seed: seed,
           params: form_parameters(values),
-          expander_class: values[:expander] == 'none' ? nil : values[:expander],
-          expander_depth: values[:depth],
+          expander_class: expander == 'none' ? nil : expander,
+          expander_depth: form_value(values, :depth).to_s,
         )
       end
 
@@ -156,12 +171,13 @@ module Comfy
         values.slice(*FORM_KEYS)
       end
 
-      # Every select knob must carry one of its declared options; blank
-      # falls to the knob's default, matching the kit's own blank handling.
-      def self.validate_form_selections!(run, values)
+      def self.validate_form!(run, values)
         FormSpec::T2I.groups.flat_map(&:knobs).each { |knob| validate_form_selection(run, values, knob) }
         validate_form_loras!(run, values)
-        raise ActiveRecord::RecordInvalid, run if run.errors.any?
+      end
+
+      def self.form_value(values, key)
+        values[key].presence || FormSpec::T2I.find(key).default
       end
 
       # Dimensions derive from the aspect and resolution knobs — the same
@@ -171,7 +187,7 @@ module Comfy
       # only ACTIVE loras ride (the draft keeps inactive ones for the
       # visitor), in posted order — the run order.
       def self.form_parameters(values)
-        resolved = ->(key) { values[key].presence || FormSpec::T2I.find(key).default }
+        resolved = ->(key) { form_value(values, key) }
         width, height = Dimensions.call(resolved.call(:aspect), resolved.call(:resolution))
         Parameters.new(
           **form_scalar_parameters(resolved),
@@ -239,27 +255,68 @@ module Comfy
       # A garbage strength is a form error, not a crash: each active
       # entry's strength must parse before form_parameters ever runs.
       def self.validate_form_loras!(run, values)
-        values[:loras].to_h.each do |name, state|
-          state = state.to_h.symbolize_keys
-          next unless state[:active].to_s == 'true'
+        raw = values[:loras]
+        return if raw.blank?
 
-          begin
-            Float(state[:strength].presence || 1.0)
-          rescue ArgumentError, TypeError
-            run.errors.add(:loras, "strength for #{ name } must be a number")
-          end
-        end
+        raw.to_h.each { |name, state| validate_form_lora!(run, name, state) }
+      rescue NoMethodError, TypeError
+        run.errors.add(:loras, 'must be a mapping of LoRA states')
+      end
+
+      def self.validate_form_lora!(run, name, state)
+        attributes = state.to_h.symbolize_keys
+        return unless attributes[:active].to_s == 'true'
+
+        validate_form_lora_strength!(run, name, attributes[:strength])
+      rescue NoMethodError, TypeError
+        run.errors.add(:loras, "strength for #{ name } must be a number")
+      end
+
+      def self.validate_form_lora_strength!(run, name, raw_strength)
+        Float(raw_strength.presence || 1.0)
+      rescue ArgumentError, TypeError
+        run.errors.add(:loras, "strength for #{ name } must be a number")
       end
 
       def self.validate_form_selection(run, values, knob)
-        return unless knob.kind == :select
+        case knob.kind
+        when :select
+          validate_select_value(run, values, knob)
+        when :number
+          validate_number_value(run, knob, values[knob.key].presence || knob.default)
+        when :toggle
+          validate_toggle_value(run, knob, values[knob.key])
+        end
+      end
 
+      def self.validate_select_value(run, values, knob)
         value = values[knob.key].presence || knob.default
         return if knob.options.map(&:to_s).include?(value.to_s)
 
         run.errors.add(knob.key, 'is not a valid choice')
       end
-      private_class_method :validate_form_selection
+
+      def self.validate_number_value(run, knob, value)
+        number = Float(value)
+        return if knob.bounds.cover?(number)
+
+        run.errors.add(knob.key, "must be between #{ knob.bounds.min } and #{ knob.bounds.max }")
+      rescue ArgumentError, TypeError
+        run.errors.add(knob.key, 'must be a number')
+      end
+
+      def self.validate_toggle_value(run, knob, raw)
+        return if raw.blank?
+
+        Parameters.coerce_flag(raw)
+      rescue ArgumentError
+        run.errors.add(knob.key, 'is not a valid choice')
+      end
+
+      private_class_method :validate_form_selection, :validate_select_value, :validate_number_value,
+        :validate_toggle_value
+      private_class_method :validate_form!, :form_value, :build_validated_run
+      private_class_method :validate_form_lora!, :validate_form_lora_strength!
 
       # Expansion is opt-in per run: a configured expander class turns on
       # the expanding stage (blank idea + expand-on bounces at submit —

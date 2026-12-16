@@ -14,6 +14,7 @@ export default class extends Controller {
   toggle() {
     this.boxTarget.checked = !this.boxTarget.checked
     this.paint()
+    this.boxTarget.dispatchEvent(new Event('change', { bubbles: true }))
   }
 
   paint() {

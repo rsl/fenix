@@ -17,7 +17,10 @@ export default class extends Controller {
     this.onActiveChange = (event) => {
       if (event.target.matches('input[name$="[active]"]')) this.syncTriggers()
     }
-    this.onCellRemoved = () => this.syncTriggers()
+    this.onCellRemoved = () => {
+      this.syncTriggers()
+      this.notifyChanged()
+    }
     this.element.addEventListener("change", this.onActiveChange)
     this.element.addEventListener("kit--lora-cell:removed", this.onCellRemoved)
   }
@@ -32,8 +35,15 @@ export default class extends Controller {
 
     if (!name || this.hasCell(name)) return
 
-    this.rowsTarget.insertAdjacentHTML("beforeend", this.cellHtml(name))
+    this.rowsTarget.appendChild(this.cellElement(name))
     this.syncTriggers()
+    this.notifyChanged()
+  }
+
+  // The form's draft saver listens for change — programmatic add/remove
+  // mutations must announce themselves like a real field edit.
+  notifyChanged() {
+    this.element.dispatchEvent(new Event("change", { bubbles: true }))
   }
 
   // A trigger toggle changes nothing the chips depend on — the rebuild
@@ -114,35 +124,88 @@ export default class extends Controller {
     return this.cells().some((cell) => cell.getAttribute("data-kit--lora-cell-name-value") === name)
   }
 
-  // The cell LoraChipCell renders, duplicated for the client add: same
-  // classes, same targets and actions, same loras[NAME][…] field names.
-  // New rows start active at strength 1.
-  cellHtml(name) {
+  // The cell LoraChipCell renders, built with DOM APIs so names and
+  // display labels never land as markup: same classes, targets, actions,
+  // and loras[NAME][…] field names. New rows start active at strength 1.
+  cellElement(name) {
     const display = this.displayFor(name)
     const id = `lora_${name}`
-    const segments = Array.from({ length: 10 }, () =>
-      '<span class="kit-meter-seg" data-kit--lora-cell-target="segment" data-action="click->kit--lora-cell#pick"></span>',
-    ).join("")
+    const cell = document.createElement("div")
+    cell.className = "kit-lora-cell"
+    cell.setAttribute("data-controller", "kit--lora-cell")
+    cell.setAttribute("data-kit--lora-cell-name-value", name)
 
-    return `
-      <div class="kit-lora-cell" data-controller="kit--lora-cell" data-kit--lora-cell-name-value="${name}">
-        <input type="checkbox" name="loras[${name}][active]" id="${id}_active" value="true" checked
-          class="kit-lora-cell-active" aria-label="${display} active"
-          data-kit--lora-cell-target="active" data-action="change->kit--lora-cell#toggle">
-        <label for="${id}_active">${display}</label>
-        <input type="text" inputmode="decimal" name="loras[${name}][strength]" id="${id}_strength" value="1"
-          class="kit-lora-cell-strength" aria-label="${display} strength"
-          data-kit--lora-cell-target="value" data-action="input->kit--lora-cell#paint">
-        <button type="button" class="kit-lora-cell-step" title="Strength − 0.05" aria-label="${display} strength minus"
-          data-kit--lora-cell-target="step" data-kit--lora-cell-step-value="-0.05"
-          data-action="click->kit--lora-cell#step">−</button>
-        <span class="kit-meter-strip" aria-hidden="true">${segments}</span>
-        <button type="button" class="kit-lora-cell-step" title="Strength + 0.05" aria-label="${display} strength plus"
-          data-kit--lora-cell-target="step" data-kit--lora-cell-step-value="0.05"
-          data-action="click->kit--lora-cell#step">+</button>
-        <button type="button" class="kit-lora-cell-remove" title="Remove LoRA" aria-label="Remove ${display}"
-          data-action="click->kit--lora-cell#remove">×</button>
-      </div>`
+    const checkbox = this.inputElement("checkbox", `loras[${name}][active]`, `${id}_active`)
+    checkbox.value = "true"
+    checkbox.checked = true
+    checkbox.className = "kit-lora-cell-active"
+    checkbox.setAttribute("aria-label", `${display} active`)
+    checkbox.setAttribute("data-kit--lora-cell-target", "active")
+    checkbox.setAttribute("data-action", "change->kit--lora-cell#toggle")
+    cell.appendChild(checkbox)
+
+    const label = document.createElement("label")
+    label.setAttribute("for", `${id}_active`)
+    label.textContent = display
+    cell.appendChild(label)
+
+    const strength = this.inputElement("text", `loras[${name}][strength]`, `${id}_strength`)
+    strength.setAttribute("inputmode", "decimal")
+    strength.value = "1"
+    strength.className = "kit-lora-cell-strength"
+    strength.setAttribute("aria-label", `${display} strength`)
+    strength.setAttribute("data-kit--lora-cell-target", "value")
+    strength.setAttribute("data-action", "input->kit--lora-cell#paint")
+    cell.appendChild(strength)
+
+    cell.appendChild(this.stepButton("−", "-0.05", display, "minus"))
+    cell.appendChild(this.meterStrip())
+    cell.appendChild(this.stepButton("+", "0.05", display, "plus"))
+
+    const remove = document.createElement("button")
+    remove.type = "button"
+    remove.className = "kit-lora-cell-remove"
+    remove.title = "Remove LoRA"
+    remove.setAttribute("aria-label", `Remove ${display}`)
+    remove.setAttribute("data-action", "click->kit--lora-cell#remove")
+    remove.textContent = "×"
+    cell.appendChild(remove)
+    return cell
+  }
+
+  inputElement(type, name, id) {
+    const input = document.createElement("input")
+    input.type = type
+    input.name = name
+    input.id = id
+    return input
+  }
+
+  stepButton(sign, delta, display, label) {
+    const button = document.createElement("button")
+    button.type = "button"
+    button.className = "kit-lora-cell-step"
+    button.title = `Strength ${sign} 0.05`
+    button.setAttribute("aria-label", `${display} strength ${label}`)
+    button.setAttribute("data-kit--lora-cell-target", "step")
+    button.setAttribute("data-kit--lora-cell-step-value", delta)
+    button.setAttribute("data-action", "click->kit--lora-cell#step")
+    button.textContent = sign
+    return button
+  }
+
+  meterStrip() {
+    const strip = document.createElement("span")
+    strip.className = "kit-meter-strip"
+    strip.setAttribute("aria-hidden", "true")
+    for (let index = 0; index < 10; index += 1) {
+      const segment = document.createElement("span")
+      segment.className = "kit-meter-seg"
+      segment.setAttribute("data-kit--lora-cell-target", "segment")
+      segment.setAttribute("data-action", "click->kit--lora-cell#pick")
+      strip.appendChild(segment)
+    }
+    return strip
   }
 
   displayFor(name) {

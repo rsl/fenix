@@ -24,12 +24,11 @@ module Comfy
     # run arriving here is a job killed mid-poll (worker restart): the
     # poll resumes below instead of stranding the run on the gate.
     def perform(run)
-      return resume_rendering(run) if run.rendering?
-      return resume_expanding(run) if run.expanding?
+      return resume_run(run) if resumable?(run)
 
       claim_and_dispatch(run) if dispatchable?(run)
-    rescue Pipeline::Breakers::Tripped
-      run.transition_to!(:pending, reason: 'dispatch is paused — the endpoint breaker is tripped')
+    rescue Pipeline::Breakers::Tripped => error
+      park_or_fail(run, error)
     rescue StandardError => error
       # Crashes before dispatch (breaker check, gate claim) must not strand
       # a queued run as a silently discarded job. Held re-raises — the
@@ -37,6 +36,12 @@ module Comfy
       raise if error.is_a?(Comfy::Gate::Held)
 
       settle_crash(run, error)
+    end
+
+    def resume_run(run)
+      return resume_rendering(run) if run.rendering?
+
+      resume_expanding(run)
     end
 
     # A crash after the dispatchable check — the run fails visibly and the
@@ -54,6 +59,15 @@ module Comfy
     # the run's columns are the data.
     def dispatchable?(run)
       !run.discarded? && run.status == 'queued'
+    end
+
+    # A live run (rendering or expanding) belongs to the job that
+    # claimed it. Another job for the same run — a Held retry racing
+    # dispatch_next's fresh job — must not resume it; an unowned run
+    # predates the token and still resumes.
+    def resumable?(run)
+      (run.rendering? || run.expanding?) &&
+        (run.runner_job_id.blank? || run.runner_job_id == job_id)
     end
 
     # The killed-mid-poll path: the box's history is the truth, so a
@@ -82,7 +96,8 @@ module Comfy
 
     def claim_and_dispatch(run)
       Pipeline::Breakers.check_dispatch!(run)
-      Gate.claim!(run)
+      return unless Gate.claim!(run, runner_job_id: job_id)
+
       dispatch(run)
       Gate.dispatch_next
     end
@@ -128,10 +143,21 @@ module Comfy
     def settle_failure(run, error)
       case error
       when Pipeline::Breakers::Tripped
-        run.transition_to!(:pending, reason: 'dispatch is paused — the endpoint breaker is tripped')
+        park_or_fail(run, error)
       else
         account_stage_failure(error)
         run.fail!(failure_reason(error))
+      end
+    end
+
+    # A queued run parks as pending (it holds nothing); a run already
+    # claimed cannot return to pending, so it fails visibly with the
+    # breaker's reason.
+    def park_or_fail(run, error)
+      if run.status == 'queued'
+        run.transition_to!(:pending, reason: error.message)
+      else
+        run.fail!(error.message)
       end
     end
 

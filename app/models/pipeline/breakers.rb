@@ -8,8 +8,13 @@ module Pipeline
     TRIP_THRESHOLD = 3
 
     # Dispatch's gate: a tripped box breaker raises — the job parks the run.
-    def self.check_dispatch!(_run)
+    # An expanding run also checks the expansion endpoint before the gate
+    # claims it, so a tripped expansion breaker parks the run instead of
+    # stranding it in a claimed state.
+    def self.check_dispatch!(run)
       raise Tripped, tripped_reason(box_breaker) if box_breaker.tripped?
+
+      raise Tripped, tripped_reason(expansion_breaker) if run.expand? && expansion_breaker.tripped?
     end
 
     # Expansion's gate, same law on the LLM endpoint's row.
@@ -46,7 +51,9 @@ module Pipeline
       [box_breaker, expansion_breaker].each do |breaker|
         breaker.update!(consecutive_failures: 0, tripped_at: nil, last_reason: nil)
       end
-      Comfy::Run.where(status: 'pending').order(:id).find_each { |run| run.transition_to!(:queued) }
+      Comfy::Run.where(status: 'pending', discarded_at: nil).order(:id).find_each do |run|
+        run.transition_to!(:queued)
+      end
       # The unparked runs have no live jobs — their original dispatch
       # jobs exited while paused. The gate hands the oldest a fresh one.
       Comfy::Gate.dispatch_next
@@ -85,7 +92,7 @@ module Pipeline
     private_class_method :tripped_reason
 
     def self.park_queued_runs(reason)
-      Comfy::Run.where(status: 'queued').order(:id).find_each do |run|
+      Comfy::Run.where(status: 'queued', discarded_at: nil).order(:id).find_each do |run|
         run.transition_to!(:pending, reason: reason)
       end
     end

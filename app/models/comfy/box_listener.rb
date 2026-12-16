@@ -160,8 +160,10 @@ module Comfy
       return if run.outputs.exists?(node_id: node_id, variant: 'final')
 
       attach_output(run, node_id, image)
-    rescue Client::Error, Client::Unavailable => error
-      Rails.logger.warn "[box-listener] output fetch failed run=#{ run.id }: #{ error.message }"
+    rescue ActiveRecord::RecordNotUnique
+      nil
+    rescue StandardError => error
+      Rails.logger.warn "[box-listener] output store failed run=#{ run.id }: #{ error.class }: #{ error.message }"
     end
 
     # Fetch the bytes, attach them to a new output row, and mirror them —

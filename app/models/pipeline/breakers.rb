@@ -22,16 +22,24 @@ module Pipeline
       raise Tripped, tripped_reason(expansion_breaker) if expansion_breaker.tripped?
     end
 
-    # The box answered with a network-level failure: one strike on the
-    # box breaker; the third parks the whole queue.
-    def self.record_failure
-      strike(box_breaker, 'the box is unreachable')
+    # The box failed — unreachable at the network level, or answering
+    # with an internal failure: one strike on the box breaker; the third
+    # parks the whole queue.
+    def self.record_failure(reason_prefix='the box is unreachable')
+      strike(box_breaker, reason_prefix)
     end
 
     # The expansion endpoint failed a run (transient exhausted or
     # permanent): one strike on its row; the third parks the queue.
     def self.record_expansion_failure
       strike(expansion_breaker, 'the expansion endpoint is failing')
+    end
+
+    # The pause notice's fact: the tripped endpoint's reason, nil while
+    # dispatch is open. Box first — a box outage stops the whole queue.
+    def self.pause_reason
+      breaker = [box_breaker, expansion_breaker].detect(&:tripped?)
+      tripped_reason(breaker) if breaker
     end
 
     # The box answered: strikes reset.

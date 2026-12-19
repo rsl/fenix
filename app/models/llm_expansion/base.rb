@@ -3,6 +3,7 @@
 # the retry law (two retries on transient, immediate on permanent), and
 # the untrusted-output validation. Subclasses own only their prompts.
 require 'net/http'
+require 'openssl'
 require 'json'
 require 'uri'
 
@@ -10,6 +11,16 @@ module LLMExpansion
   class Base
     CONNECT_TIMEOUT = 3
     READ_TIMEOUT = 120
+    UNREACHABLE_ERRORS = [
+      EOFError,
+      SystemCallError,
+      SocketError,
+      Net::OpenTimeout,
+      Net::ReadTimeout,
+      Timeout::Error,
+      Net::HTTPBadResponse,
+      OpenSSL::SSL::SSLError,
+    ].freeze
 
     def self.expand(instruction, depth:)
       body = chat_body(system_prompt_for(depth), instruction)
@@ -71,7 +82,7 @@ module LLMExpansion
     def self.post(path, body)
       response = http.request(request_for(path, body))
       interpret(response)
-    rescue SystemCallError, SocketError, Net::OpenTimeout, Net::ReadTimeout, Timeout::Error => error
+    rescue *UNREACHABLE_ERRORS => error
       raise LLMExpansion::TransientError, "the expansion endpoint is unreachable: #{ error.class }"
     end
     private_class_method :post
@@ -116,7 +127,12 @@ module LLMExpansion
     private_class_method :uri
 
     def self.extract(response)
-      JSON.parse(response.body).dig('choices', 0, 'message', 'content').to_s.strip
+      parsed = JSON.parse(response.body)
+      unless parsed.is_a?(Hash)
+        raise LLMExpansion::TransientError, 'the expansion endpoint returned a non-object response'
+      end
+
+      parsed.dig('choices', 0, 'message', 'content').to_s.strip
     rescue JSON::ParserError
       raise LLMExpansion::TransientError, 'the expansion endpoint returned a non-JSON response'
     end

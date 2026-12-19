@@ -131,9 +131,9 @@ module Comfy
     # submits, the render awaits — and the gate line keeps moving.
     def resume_expanding(run)
       dispatch_walk(run)
-      Gate.dispatch_next
     rescue StandardError => error
       settle_failure(run, error)
+    ensure
       Gate.dispatch_next
     end
 
@@ -170,8 +170,10 @@ module Comfy
       Pipeline::Breakers.record_expansion_success
     end
 
-    # Which endpoint's breaker a failure strikes. Everything else — a
-    # box-rejected payload, an untyped crash — carries no strike.
+    # Which endpoint's breaker a failure strikes. A box-internal failure
+    # (unreachable, 5xx, malformed response, errored execution) strikes
+    # the box breaker; a box-rejected payload (4xx) or an untyped crash
+    # carries no strike.
     # :reek:ControlParameter — dispatching on the error CLASS is the
     # accounting rule; typed rescues would duplicate failure_reason's
     # same branch on message.
@@ -181,6 +183,8 @@ module Comfy
         Pipeline::Breakers.record_expansion_failure
       when Client::Unavailable
         Pipeline::Breakers.record_failure
+      when Client::BoxFailure
+        Pipeline::Breakers.record_failure('the box is failing')
       end
     end
 
@@ -204,11 +208,13 @@ module Comfy
         knobs: { width: run.params.width, height: run.params.height },
         # loras RIDE — the LoraChain dynamic stage reads params[:loras];
         # only triggers are stripped here (they enter via triggered_prompt).
-        params: run.params.to_h.excluding(:width, :height, :triggers).merge(
-          seed: run.seed.to_i,
-          positive_prompt: triggered_prompt(run),
-          negative_prompt: '',
-        ),
+        params: run.params.to_h
+          .excluding(:width, :height, :triggers)
+          .merge(
+            seed: run.seed.to_i,
+            positive_prompt: triggered_prompt(run),
+            negative_prompt: '',
+          ),
       )
     end
 
@@ -257,8 +263,32 @@ module Comfy
       status = finished.dig('status', 'status_str')
       return finished if status == 'success'
 
-      raise Comfy::Client::Error,
-        "the box failed prompt #{ run.prompt_id } (status: #{ status.inspect })"
+      raise Comfy::Client::BoxFailure, prompt_failure_message(run, finished, status)
+    end
+
+    # The box's own error text when the history carries one (a CUDA
+    # crash names the exception and the node); the bare status is the
+    # fallback when no execution_error message was recorded.
+    def prompt_failure_message(run, finished, status)
+      base = "the box failed prompt #{ run.prompt_id }"
+      detail = execution_error_detail(finished)
+      return "#{ base } (status: #{ status.inspect })" if detail.blank?
+
+      "#{ base }: #{ detail }"
+    end
+
+    def execution_error_detail(finished)
+      messages = finished.dig('status', 'messages') || []
+      failure = messages.rfind { |type, _| type == 'execution_error' }
+      return unless failure
+
+      failure_detail(failure[1] || {})
+    end
+
+    def failure_detail(payload)
+      exception = payload['exception_type'].to_s
+      message = payload['exception_message'].to_s.lines.first.to_s.strip
+      [payload['node_type'], exception, message].map(&:presence).compact.join(': ')
     end
   end
 end

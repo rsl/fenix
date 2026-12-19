@@ -4,6 +4,7 @@
 # with a failure), so callers can distinguish breaker-worthy unreachable
 # from a rejected payload.
 require 'net/http'
+require 'openssl'
 require 'json'
 require 'uri'
 
@@ -11,20 +12,31 @@ module Comfy
   class Client
     CONNECT_TIMEOUT = 3
     READ_TIMEOUT = 10
+    UNREACHABLE_ERRORS = [
+      EOFError,
+      SystemCallError,
+      SocketError,
+      Net::OpenTimeout,
+      Net::ReadTimeout,
+      Timeout::Error,
+      Net::HTTPBadResponse,
+      OpenSSL::SSL::SSLError,
+    ].freeze
 
     # POST /prompt — the graph in API format, wrapped in the prompt
     # envelope the endpoint expects, submitted under the box listener's
     # client id (execution events ride only to the submitting client).
     # Returns the prompt_id the box assigns; a validation failure on
-    # the box is an Error with the box's own message.
+    # the box is an Error with the box's own message, an internal
+    # failure a BoxFailure.
     def self.submit(payload)
       response = post('/prompt', { prompt: payload, client_id: BoxListener::CLIENT_ID })
       prompt_id = parsed(response)['prompt_id']
-      raise Error, 'the box accepted the graph but returned no prompt_id' if prompt_id.blank?
+      raise BoxFailure, 'the box accepted the graph but returned no prompt_id' if prompt_id.blank?
 
       prompt_id
     rescue JSON::ParserError
-      raise Error, 'the box returned a non-JSON response to /prompt'
+      raise BoxFailure, 'the box returned a non-JSON response to /prompt'
     end
 
     # GET /history/:id — the run's entry once finished, {} until then.
@@ -32,7 +44,7 @@ module Comfy
     def self.history(prompt_id)
       parsed(get("/history/#{ prompt_id }"))
     rescue JSON::ParserError
-      raise Error, 'the box returned a non-JSON response to /history'
+      raise BoxFailure, 'the box returned a non-JSON response to /history'
     end
 
     # GET /view — the stored bytes of one image on the box. The query
@@ -52,7 +64,7 @@ module Comfy
     def self.lm_loras_page(page)
       parsed(get("/api/lm/loras/list?page=#{ page }"))
     rescue JSON::ParserError
-      raise Error, 'the box returned a non-JSON response to the lora library'
+      raise BoxFailure, 'the box returned a non-JSON response to the lora library'
     end
 
     def self.get(path)
@@ -71,15 +83,17 @@ module Comfy
     def self.request(request)
       http.start { |connection| connection.request(request) }
       # SystemCallError covers the Errno:: classes; the timeout family
-      # joins it — one typed failure, breaker-worthy.
-    rescue SystemCallError, SocketError, Net::OpenTimeout, Net::ReadTimeout, Timeout::Error => error
+      # and the transport/protocol failures (EOFError, HTTPBadResponse,
+      # SSLError) join it — one typed failure, breaker-worthy.
+    rescue *UNREACHABLE_ERRORS => error
       raise Unavailable, "the box is unreachable: #{ error.class }"
     end
     private_class_method :request
 
     def self.parsed(response)
       unless response.code.to_s.start_with?('2')
-        raise Error, "the box answered #{ response.code }: #{ response.body.to_s[0, 500] }"
+        message = "the box answered #{ response.code }: #{ response.body.to_s[0, 500] }"
+        raise(response.code.to_s.start_with?('5') ? BoxFailure : Error, message)
       end
 
       JSON.parse(response.body)

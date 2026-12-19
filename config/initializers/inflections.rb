@@ -18,4 +18,12 @@
 ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "T2I"
   inflect.acronym "I2I"
+  # ComfyUI node class names carry these acronyms; bindings keep the
+  # same names so the graph reads one way everywhere.
+  inflect.acronym "CLIP"
+  inflect.acronym "VAE"
+  inflect.acronym "UNET"
+  inflect.acronym "CFG"
+  # The expansion strategies' namespace — LLM, not Llm.
+  inflect.acronym "LLM"
 end

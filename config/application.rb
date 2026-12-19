@@ -38,5 +38,17 @@ module Fenix
 
     # Don't generate system test files.
     config.generators.system_tests = nil
+
+    # GoodJob everywhere: the web process only enqueues — dispatch runs in
+    # the dedicated jobs process (bin/good_job, GOOD_JOB_QUEUES=runs in
+    # bin/dev). Async's in-process execution would violate that boundary.
+    config.active_job.queue_adapter = :good_job
+
+    # Active Storage: output PNGs need no blob analysis (the rail's variant
+    # path sizes images itself), and AnalyzeJob would land on ActiveJob's
+    # default queue — the jobs process claims only `runs`. No analyzers, and
+    # purge jobs ride the runs queue so purges actually execute.
+    config.active_storage.analyzers = []
+    config.active_storage.queues.purge = :runs
   end
 end

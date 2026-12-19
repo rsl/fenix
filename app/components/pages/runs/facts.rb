@@ -1,0 +1,93 @@
+# frozen_string_literal: true
+
+module Components
+  module Pages
+    module Runs
+      # The run's facts as plain data — grouped { name:, entries: } groups
+      # of { label:, value: } rows, shared by every surface that reads a
+      # run: today that's the lightbox sidebar. Group names are fenix's
+      # own (Identity / Sampler / Mix / Timing); the sidebar's group tier
+      # renders them as faint caps labels with dividers between groups
+      # only (design/lightbox.md's anatomy, from chimera's).
+      module Facts
+        TIME_ZONE = 'Eastern Time (US & Canada)'
+
+        module_function
+
+        def for(run)
+          groups = base_groups(run)
+          if run.status == 'failed'
+            reason = { label: 'Reason', value: run.status_reason.presence || 'no reason recorded' }
+            groups << { name: nil, entries: [reason] }
+          end
+          groups
+        end
+
+        def base_groups(run)
+          [
+            { name: 'Identity', entries: identity_entries(run) },
+            { name: 'Sampler', entries: sampler_entries(run) },
+            { name: 'Mix', entries: mix_entries(run) },
+            { name: 'Timing', entries: timing_entries(run) },
+          ]
+        end
+
+        def identity_entries(run)
+          [
+            { label: 'Model', value: run.model.tr('_', ' ').capitalize },
+            { label: 'Idea', value: run.base_prompt },
+            { label: 'Seed', value: run.seed },
+            { label: 'Expander', value: run.expander_class ? run.expander_class.tr('_', ' ') : 'none' },
+          ]
+        end
+
+        def sampler_entries(run)
+          params = run.params
+          [
+            { label: 'Dimensions', value: dimensions(run) },
+            { label: 'Steps', value: params.steps },
+            { label: 'Sampler', value: params.sampler_name.tr('_', ' ').capitalize },
+            { label: 'Scheduler', value: params.scheduler_name.tr('_', ' ').capitalize },
+            { label: 'Shift', value: params.shift },
+            { label: 'CFG', value: params.cfg },
+          ]
+        end
+
+        # The applied mix: the LoRA chain in run order with its shared
+        # model/clip strength, and the trigger phrases.
+        def mix_entries(run)
+          params = run.params
+          [
+            { label: 'LoRAs', value: lora_summary(params) },
+            { label: 'Triggers', value: params.triggers.presence&.join(' · ') || 'none' },
+          ]
+        end
+
+        # The dispatched chain in run order — name with its shared
+        # model/clip strength; the empty chain reads as none.
+        def lora_summary(params)
+          return 'none' if params.loras.empty?
+
+          params.loras.map { |lora| "#{ lora[:name] } (#{ lora[:strength] })" }.join(' · ')
+        end
+
+        def timing_entries(run)
+          [
+            { label: 'Total', value: RunDuration.label(run) },
+            { label: 'Expansion', value: RunDuration.expansion_label(run) },
+            { label: 'Render', value: RunDuration.render_label(run) },
+          ]
+        end
+
+        # The sidebar header's created stamp — Eastern, the developer's
+        # wall clock (rsl 2026-12-13), compact: the Timing group carries
+        # the durations, not a second full timestamp.
+        def created_label(run)
+          run.created_at.in_time_zone(TIME_ZONE).strftime('%b %-e %l:%M %p')
+        end
+
+        def dimensions(run) = "#{ run.params.width } × #{ run.params.height }"
+      end
+    end
+  end
+end

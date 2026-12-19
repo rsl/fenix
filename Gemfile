@@ -21,6 +21,8 @@ gem 'jbuilder'
 # Use the database-backed adapters for Rails.cache and Action Cable
 gem 'solid_cable'
 gem 'solid_cache'
+# The box's /ws websocket client — executed events for the box listener.
+gem 'websocket-client-simple'
 # Background jobs off Postgres — GoodJob runs in its own process
 # (`bin/good_job`, started by `bin/dev`); the web process only enqueues.
 gem 'good_job'
@@ -33,7 +35,10 @@ gem 'kamal', require: false
 # Add HTTP asset caching/compression and X-Sendfile acceleration to Puma [https://github.com/basecamp/thruster/]
 gem 'thruster', require: false
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-gem 'image_processing', '~> 1.2'
+gem 'image_processing', '~> 2.3'
+# The variant processor for image_processing 2.x — its processor gems
+# became soft dependencies in 2.0, and libvips is the fast path.
+gem 'ruby-vips', require: false
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
@@ -50,4 +55,7 @@ group :development do
   # Style gates: RuboCop on the vendored Fractured Atlas config, plus Reek.
   gem 'reek', require: false
   gem 'rubocop-rails', require: false
+
+  # Git hooks gate staged files (rubocop + reek) at every commit.
+  gem 'lefthook', require: false
 end

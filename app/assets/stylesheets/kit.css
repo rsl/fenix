@@ -1,0 +1,1195 @@
+/* Kit component classes — the only styling layer; Phlex markup names these, nothing else.
+   Wired into the build by app/assets/tailwind/application.css importing this file.
+
+   The design language is chimera's (the prior app), re-expressed as fenix's own
+   token architecture: warm paper ground (plaster/card/line), ink chrome, the clay
+   accent channel plus the sage and powder channels from chimera's three-intensity
+   RGB palette, Space Mono for labels/meta/buttons and Bricolage Grotesque for
+   structural type and body — both self-hosted (app/assets/fonts, chimera's
+   woff2 files) and declared below. */
+
+/* Webfonts — chimera's self-hosted faces, same declarations. The woff2
+   files live in app/assets/fonts (copied from chimera's app/assets/fonts). */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 500 800;
+  font-stretch: 100%;
+  font-display: swap;
+  src: url("bricolage-grotesque-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("space-mono-400-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Space Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("space-mono-700-latin.woff2") format("woff2");
+}
+
+/* Kit design tokens: one accent channel, one ink scale, a fixed spacing step. */
+:root {
+  color-scheme: light;
+  /* Ground and structure — chimera's warm paper. */
+  --kit-canvas: #f4f2ec;
+  --kit-surface: #fbfaf6;
+  --kit-ink: #33352f;
+  --kit-ink-muted: #6f7068;
+  /* Decorative-only in chimera: readable text never rides this. */
+  --kit-faint: #a9a99e;
+  --kit-line: #e2dfd4;
+  /* The inset control tone — chimera's seed buttons and micro-removes. */
+  --kit-inset: #f2f0e9;
+  /* The clay family — the warm accent channel (pale/saturated/electric). */
+  --kit-accent: #c96b50;
+  --kit-accent-deep: #a13327;
+  --kit-accent-pale: #d99a85;
+  --kit-accent-electric: #e05a3a;
+  /* The sage and powder channels — the rest of the three-intensity palette. */
+  --kit-sage: #8fbfa0;
+  --kit-sage-deep: #4a9e6b;
+  --kit-sage-electric: #2eb86d;
+  --kit-powder: #a3b8d9;
+  --kit-powder-deep: #7a95c2;
+  --kit-powder-electric: #4f7fff;
+  /* Type voices. The webfont names lead so the kit picks them up the moment
+     @font-face lands; today these resolve to the system equivalents. */
+  --kit-font-sans: "Bricolage Grotesque", system-ui, sans-serif;
+  --kit-font-display: "Space Mono", ui-monospace, monospace;
+  --kit-radius: 2px;
+  --kit-step: 1.25rem;
+}
+
+/* Kit component classes. */
+@layer components {
+  .kit-shell {
+    min-height: 100vh;
+    background: var(--kit-canvas);
+    color: var(--kit-ink);
+    font-family: var(--kit-font-sans);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* The scanline aperture — chimera's page ground, carried verbatim:
+     faint horizontal R/G/B lines over a 6px cycle. */
+  .kit-shell::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+    opacity: 0.5;
+    background-image: repeating-linear-gradient(
+      0deg,
+      color-mix(in srgb, var(--kit-accent-electric) 3.5%, transparent) 0 1px,
+      color-mix(in srgb, var(--kit-sage-electric) 3.5%, transparent) 1px 2px,
+      color-mix(in srgb, var(--kit-powder-electric) 4%, transparent) 2px 3px,
+      transparent 3px 6px
+    );
+  }
+
+  .kit-shell-header,
+  .kit-shell-main {
+    /* Full width — the workspace is an app surface, not a reading
+       column (rsl 2026-12-13); the measure cap is gone. */
+    max-width: none;
+    margin-inline: auto;
+    padding-inline: 2rem;
+  }
+
+  .kit-shell-header {
+    padding-top: 2.5rem;
+  }
+
+  .kit-shell-main {
+    padding-top: 1.5rem;
+    padding-bottom: 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  .kit-brand {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 800;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--kit-ink);
+  }
+
+  .kit-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--kit-step);
+  }
+
+  .kit-fold {
+    background: var(--kit-surface);
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  /* The section-header voice: Bricolage 700 caps on ink. */
+  .kit-fold-trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.75rem 0.875rem;
+    border: 0;
+    background: none;
+    font-family: var(--kit-font-sans);
+    font-size: 0.875rem;
+    font-weight: 700;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--kit-ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .kit-fold-trigger:hover {
+    color: var(--kit-accent);
+  }
+
+  .kit-fold-caret {
+    flex: none;
+    width: 0;
+    height: 0;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 6px solid var(--kit-ink-muted);
+    transition: transform 150ms ease;
+  }
+
+  .kit-fold-trigger[aria-expanded="true"] .kit-fold-caret {
+    transform: rotate(90deg);
+  }
+
+  /* The collapsed face's live summary: mono meta pushed to the right edge. */
+  .kit-fold-summary {
+    margin-left: auto;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-ink-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .kit-fold-content {
+    padding: 0 0.875rem 0.875rem;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+  }
+
+  /* The hidden attribute has to beat the display rule above. */
+  .kit-fold-content[hidden] {
+    display: none;
+  }
+
+  /* Full knobs span both columns; half knobs take one and pair on a row. */
+  .kit-knob {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    grid-column: 1 / -1;
+  }
+
+  .kit-knob-half {
+    grid-column: auto;
+  }
+
+  /* The toggle cell: one print-finishing stage — the switch and its
+     clickable title on one line, the stage's knobs inline beneath. Off
+     dims the whole cell; the class is server-painted and controller-
+     painted identically, so a reload never shifts the look. Half width:
+     cells pair on rows like half knobs, inside the fold's shared grid. */
+  .kit-toggle-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    grid-column: auto;
+    transition: opacity 0.15s ease;
+  }
+
+  .kit-toggle-cell.is-off .kit-toggle-cell-title,
+  .kit-toggle-cell.is-off .kit-toggle-cell-knobs {
+    opacity: 0.45;
+  }
+
+  .kit-toggle-cell-stage {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+
+  .kit-toggle-cell-box {
+    width: 1rem;
+    height: 1rem;
+    accent-color: var(--kit-accent-electric);
+    cursor: pointer;
+  }
+
+  .kit-toggle-cell-title {
+    border: none;
+    background: none;
+    padding: 0;
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--kit-ink);
+    cursor: pointer;
+  }
+
+  .kit-toggle-cell-knobs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  /* The field-label voice: Space Mono caps, muted. */
+  .kit-knob-label {
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    color: var(--kit-ink-muted);
+  }
+
+  /* The hint voice: small lowercase mono beside the label. */
+  .kit-knob-optional {
+    margin-left: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 400;
+    line-height: 1;
+    text-transform: lowercase;
+    color: var(--kit-ink-muted);
+  }
+
+  /* The seed row: a positioning wrapper — the actions inset inside the
+     input's right edge, chimera's seed treatment. */
+  .kit-knob-actions {
+    position: relative;
+  }
+
+  .kit-knob-actions .kit-input {
+    padding-right: 4.4375rem;
+  }
+
+  .kit-knob-actions:has(.kit-knob-action:nth-last-child(3)) .kit-input {
+    padding-right: 6.5rem;
+  }
+
+  .kit-knob-actions .kit-input::placeholder {
+    color: var(--kit-faint);
+  }
+
+  /* The inset action square: chimera's 28px control on the inset tone. */
+  .kit-knob-action {
+    position: absolute;
+    top: 50%;
+    right: 0.3125rem;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    padding: 0;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-inset);
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  /* The second action from the right takes the middle slot, the third the
+     outer one; the last action always holds the right edge. */
+  .kit-knob-action:nth-last-child(2) {
+    right: 2.375rem;
+  }
+
+  .kit-knob-action:nth-last-child(3) {
+    right: 4.4375rem;
+  }
+
+  .kit-knob-action:hover {
+    color: var(--kit-ink);
+  }
+
+  .kit-knob-action-icon {
+    display: block;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .kit-input,
+  .kit-textarea,
+  .kit-select {
+    width: 100%;
+    height: 2.25rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: inherit;
+  }
+
+  .kit-textarea {
+    height: auto;
+    padding: 0.5rem 0.75rem;
+    resize: vertical;
+  }
+
+  /* Chimera's focus idiom: the border shifts to ink, no outline ring. */
+  .kit-input:focus,
+  .kit-textarea:focus,
+  .kit-select:focus {
+    border-color: var(--kit-ink);
+    outline: none;
+  }
+
+  .kit-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  /* An inline group rides the submit row: the knob's label sits beside
+     its control on one line, sized to the row, not the fold's grid. */
+  .kit-form-inline-group .kit-knob {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .kit-form-inline-group .kit-select {
+    width: 4.5rem;
+  }
+
+  /* The primary-button voice: ink-filled, sans. */
+  .kit-submit {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: var(--kit-ink);
+    color: var(--kit-canvas);
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* The secondary-button voice beside the primary. */
+  .kit-reset {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: none;
+    color: var(--kit-ink);
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    font-weight: 400;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* The field error voice: small mono in the deep clay tone. */
+  .kit-knob-error {
+    margin: 0.25rem 0 0;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-accent-deep);
+  }
+
+  /* The status chip: sans caps on a hairline; tone modifiers color it. */
+  .kit-badge {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-badge-active {
+    color: var(--kit-accent-deep);
+    border-color: var(--kit-accent-pale);
+  }
+
+  .kit-badge-done {
+    color: var(--kit-sage-deep);
+    border-color: var(--kit-sage);
+  }
+
+  .kit-badge-failed {
+    color: var(--kit-accent-deep);
+    border-color: var(--kit-accent-deep);
+  }
+
+  /* The grouped label/value list: faint caps tiers name the groups, a
+     divider falls between groups only, rows are borderless — chimera's
+     sidebar anatomy. */
+  .kit-details {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kit-details-group + .kit-details-group {
+    border-top: 1px solid var(--kit-line);
+    padding-top: 0.75rem;
+    margin-top: 0.375rem;
+  }
+
+  .kit-details-group-name {
+    display: block;
+    font-family: var(--kit-font-display);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--kit-ink-muted);
+    padding: 0.25rem 0.875rem;
+  }
+
+  .kit-details-row {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: 0 0.75rem;
+    padding: 0.375rem 0.875rem;
+  }
+
+  .kit-details-label {
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    color: var(--kit-ink-muted);
+    padding-top: 0.125rem;
+  }
+
+  .kit-details-value {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--kit-ink);
+    overflow-wrap: anywhere;
+  }
+
+  /* The loose-LoRA list: chip cells in run order, an add row, trigger chips. */
+  .kit-lora-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .kit-lora-rows {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .kit-lora-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 0.625rem;
+    background: var(--kit-surface);
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  .kit-lora-cell + .kit-lora-cell {
+    margin-top: -1px;
+  }
+
+  .kit-lora-cell > label {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.875rem;
+    color: var(--kit-ink);
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kit-lora-cell-active {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    margin: 0;
+    accent-color: var(--kit-accent);
+    cursor: pointer;
+  }
+
+  .kit-lora-cell-strength {
+    flex: none;
+    width: 3.5rem;
+    height: 1.75rem;
+    padding: 0 0.375rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--kit-ink);
+    text-align: right;
+  }
+
+  .kit-lora-cell-strength:focus {
+    border-color: var(--kit-ink);
+    outline: none;
+  }
+
+  /* The inset step squares — the knob-action treatment at cell scale. */
+  .kit-lora-cell-step {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-inset);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lora-cell-step:hover {
+    color: var(--kit-ink);
+  }
+
+  .kit-lora-cell-remove {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-inset);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lora-cell-remove:hover {
+    color: var(--kit-accent-deep);
+    border-color: var(--kit-accent-pale);
+  }
+
+  /* The armed remove: the second-click window is open — full clay. */
+  .kit-lora-cell-remove.is-armed {
+    background: var(--kit-accent-deep);
+    border-color: var(--kit-accent-deep);
+    color: var(--kit-canvas);
+  }
+
+  /* The off dim: text sinks to muted, the strip to its pale face — the
+     row reads disabled without losing its shape. */
+  .kit-lora-cell.is-off > label,
+  .kit-lora-cell.is-off .kit-lora-cell-strength {
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-lora-cell.is-off .kit-lora-cell-step,
+  .kit-lora-cell.is-off .kit-lora-cell-remove {
+    color: var(--kit-faint);
+  }
+
+  /* The strength meter: ten segments between the step squares. */
+  .kit-meter-strip {
+    flex: 1;
+    min-width: 3rem;
+    display: flex;
+    gap: 2px;
+  }
+
+  .kit-meter-seg {
+    flex: 1;
+    height: 0.5rem;
+    border: 1px solid var(--kit-line);
+    border-radius: 1px;
+    background: var(--kit-inset);
+    cursor: pointer;
+  }
+
+  .kit-meter-seg.is-lit {
+    background: var(--kit-accent);
+    border-color: var(--kit-accent);
+  }
+
+  .kit-lora-cell.is-off .kit-meter-seg.is-lit {
+    background: var(--kit-accent-pale);
+    border-color: var(--kit-accent-pale);
+  }
+
+  .kit-lora-add {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .kit-lora-add-select {
+    flex: 1;
+    height: 2rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: inherit;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--kit-ink);
+  }
+
+  .kit-lora-add-select:focus {
+    border-color: var(--kit-ink);
+    outline: none;
+  }
+
+  .kit-lora-add-button {
+    flex: none;
+    padding: 0 0.875rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: var(--kit-ink);
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--kit-canvas);
+    cursor: pointer;
+  }
+
+  .kit-lora-triggers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .kit-lora-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lora-trigger input {
+    margin: 0;
+    accent-color: var(--kit-accent);
+  }
+
+  .kit-lora-trigger:hover,
+  .kit-lora-trigger:has(input:checked) {
+    border-color: var(--kit-accent-pale);
+    color: var(--kit-accent-deep);
+  }
+
+  .kit-lora-error {
+    margin: 0;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-accent-deep);
+  }
+
+  /* The workspace's two regions: the run rail beside the form. The rail
+     is a fixed-width column on wide screens, stacked above on narrow. */
+  .kit-rail-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  @media (min-width: 60rem) {
+    .kit-rail-layout {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+  }
+
+  .kit-rail-layout-aside {
+    position: relative;
+  }
+
+  /* Wide screens: the rail pins beside the form and scrolls independently
+     — the body scroll never moves the tiles out of reach, and iPad touch
+     scrolling stays inside the rail (overscroll contained, dvh for the
+     dynamic chrome). Narrow screens stack and scroll with the body. */
+  @media (min-width: 60rem) {
+    .kit-rail-layout-aside {
+      position: sticky;
+      top: 0;
+      max-height: 100vh;
+      max-height: 100dvh;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+  }
+
+  .kit-run-rail {
+    display: block;
+  }
+
+  /* The strip: chimera's two-column grid of square tiles — the
+     thumbnail is the row, prominence first. */
+  .kit-run-rail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .kit-run-tile {
+    display: block;
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .kit-run-tile-media {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    border-radius: var(--kit-radius);
+    overflow: hidden;
+    background: var(--kit-surface);
+  }
+
+  .kit-run-tile-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* The done face: the run id in the thumbnail's corner — the queue's
+     order verifiable by eye (chimera's corner chip). */
+  .kit-run-tile-row-id {
+    position: absolute;
+    right: 0.25rem;
+    bottom: 0.25rem;
+    padding: 0 0.25rem;
+    border-radius: var(--kit-radius);
+    background: color-mix(in srgb, var(--kit-surface) 85%, transparent);
+    font-family: var(--kit-font-display);
+    font-size: 0.6875rem;
+    line-height: 1.4;
+    color: var(--kit-ink);
+  }
+
+  /* The queued and failed faces: dashed quiet — the honest wait word on
+     a dashed square, no static. */
+  .kit-run-tile-queued .kit-run-tile-media,
+  .kit-run-tile-failed .kit-run-tile-media {
+    border: 1px dashed var(--kit-line);
+    background: transparent;
+  }
+
+  /* The running face: the hold box wears chimera's SMPTE test card —
+     the real image, not a hatch approximation — with its subtle
+     opacity-breathe flicker. Preview frames replace the card as pixels
+     arrive, and reduced motion freezes the breathe on a static card. */
+  .kit-run-tile-running .kit-run-tile-media {
+    border: 1px solid var(--kit-line);
+    background-image: url("smpte-bars.png");
+    background-size: cover;
+    background-position: center;
+    animation: kit-holdflicker 2.4s linear infinite;
+  }
+
+  @keyframes kit-holdflicker {
+    0%, 100% { opacity: 1; }
+    12% { opacity: 0.94; }
+    13% { opacity: 1; }
+    47% { opacity: 0.96; }
+    48% { opacity: 1; }
+    71% { opacity: 0.93; }
+    72% { opacity: 1; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kit-run-tile-running .kit-run-tile-media {
+      animation: none;
+    }
+  }
+
+  .kit-run-tile-caption {
+    display: flex;
+    align-items: baseline;
+    gap: 0.25rem;
+    padding-top: 0.25rem;
+  }
+
+  .kit-run-tile-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-run-tile-duration {
+    flex: none;
+    font-family: var(--kit-font-display);
+    font-size: 0.625rem;
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-run-rail-empty {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-ink-muted);
+  }
+
+  /* The breaker pause banner: one quiet row inside the rail column,
+     reason on the left, manual Resume on the right. */
+  .kit-paused-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+  }
+
+  .kit-paused-notice-reason {
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    color: var(--kit-accent-deep);
+  }
+
+  /* The secondary-button voice, matching .kit-reset. */
+  .kit-paused-notice-resume {
+    flex: none;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: transparent;
+    color: var(--kit-ink);
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  /* The active slot: the pinned in-flight run above the rail — its
+     latest output at size, the status beside it. Renders only while a
+     run is live; the empty box is the honest wait. */
+  .kit-active-slot {
+    margin-bottom: 0.75rem;
+  }
+
+  /* The media box claims the run's aspect ratio (inline style from the
+     record) whether it holds pixels or the SMPTE card — the frame controller
+     swaps children under it, and the box must not move between paints. */
+  .kit-active-slot-media {
+    width: 100%;
+    border-radius: var(--kit-radius);
+    overflow: hidden;
+    background: var(--kit-surface);
+  }
+
+  .kit-active-slot-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  /* The active-slot hold box wears chimera's SMPTE test card — the real
+     image, not a hatch approximation — with its subtle opacity-breathe
+     flicker. Preview frames and delivered outputs replace the empty box
+     in the slot (pixels take precedence), and reduced motion freezes the
+     breathe on a static card. */
+  .kit-active-slot-empty {
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--kit-line);
+    background-image: url("smpte-bars.png");
+    background-size: cover;
+    background-position: center;
+    animation: kit-holdflicker 2.4s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kit-active-slot-empty {
+      animation: none;
+    }
+  }
+
+  .kit-active-slot-caption {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding-top: 0.375rem;
+  }
+
+  .kit-active-slot-label {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--kit-font-sans);
+    font-size: 0.8125rem;
+    color: var(--kit-ink);
+  }
+
+  .kit-active-slot-duration {
+    font-family: var(--kit-font-display);
+    font-size: 0.6875rem;
+    color: var(--kit-ink-muted);
+  }
+
+  /* The lightbox (chimera's shape, rsl 2026-12-13): the page shows
+     through a shaded ink overlay; the image floats centered on the
+     shade — no white pane — with chevron arrows flanking it; the facts
+     sidebar is the one solid card, docked full-height right, the close
+     chip on its corner. The dialog element owns modality and ESC. */
+  .kit-lightbox {
+    /* Anchored with inset rather than sized by 100vw: on fractional-pixel
+       viewports (iPadOS retina) 100vw can compute a hair off the real
+       layout width, and 100% against the fixed containing block snaps the
+       dialog to the true width instead. */
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    width: 100%;
+    /* dvh keeps the sidebar's bottom clear of iPadOS Safari's dynamic
+       chrome — 100vh alone clipped it under the screen edge. */
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+  }
+
+  .kit-lightbox::backdrop {
+    background: color-mix(in srgb, var(--kit-ink) 72%, transparent);
+  }
+
+  .kit-lightbox-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100%;
+    box-sizing: border-box;
+    position: relative;
+  }
+
+  @media (max-width: 48rem) {
+    .kit-lightbox-inner {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+      overflow-y: auto;
+    }
+  }
+
+  .kit-lightbox-viewer {
+    min-height: 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 1rem;
+    /* Swipes on the viewer step the walk; they must never start a text
+       selection or paint a tap flash. Scoped here, not to the dialog
+       root, so the sidebar's facts stay selectable and copyable. */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .kit-lightbox-stage {
+    min-height: 0;
+    min-width: 0;
+    display: grid;
+    place-items: center;
+  }
+
+  .kit-lightbox-figure {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .kit-lightbox-image {
+    max-width: calc(100vw - 24rem);
+    max-height: calc(100vh - 2rem);
+    object-fit: contain;
+    display: block;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  @media (max-width: 48rem) {
+    .kit-lightbox-image {
+      max-width: calc(100vw - 2rem);
+    }
+  }
+
+  .kit-lightbox-empty {
+    margin: 0;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-canvas);
+  }
+
+  .kit-lightbox-nav {
+    align-self: center;
+    z-index: 1;
+    width: 3rem;
+    height: 4rem;
+    border: none;
+    background: transparent;
+    font-size: 2.25rem;
+    line-height: 1;
+    color: color-mix(in srgb, var(--kit-canvas) 70%, transparent);
+    cursor: pointer;
+  }
+
+  .kit-lightbox-nav:hover {
+    color: var(--kit-canvas);
+  }
+
+  /* Tap focus on iPadOS paints a ring that outlives the tap — only a
+     keyboard focus keeps an indicator. */
+  .kit-lightbox-nav:focus {
+    outline: none;
+  }
+
+  .kit-lightbox-nav:focus-visible {
+    outline: 2px solid var(--kit-canvas);
+  }
+
+  .kit-lightbox-nav:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .kit-lightbox-nav-prev {
+    justify-self: start;
+  }
+
+  .kit-lightbox-nav-next {
+    justify-self: end;
+  }
+
+  .kit-lightbox-sidebar {
+    display: grid;
+    gap: 0.75rem;
+    align-content: start;
+    overflow-y: auto;
+    min-height: 0;
+    background: var(--kit-surface);
+    border-left: 1px solid var(--kit-line);
+    /* 1px of surface spilled left of the border: when the grid seam lands
+       mid-pixel on a fractional viewport, the sidebar's edge antialiases
+       and a hairline of the backdrop shade shows through — the spill
+       covers the seam with solid paint and is invisible at integer
+       positions. */
+    box-shadow: -1px 0 0 0 var(--kit-surface);
+    padding: 1.25rem;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  /* The sidebar's header row: bold run id, status badge, created stamp.
+     The right inset keeps the stamp clear of the close chip, which sits
+     on the sidebar's corner. */
+  .kit-lightbox-header {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding-right: 2.5rem;
+  }
+
+  .kit-lightbox-run-id {
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--kit-ink);
+  }
+
+  .kit-lightbox-created {
+    margin-left: auto;
+    font-family: var(--kit-font-display);
+    font-size: 0.6875rem;
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-lightbox-close {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.75rem;
+    z-index: 1;
+    width: 2rem;
+    height: 2rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+    font-family: var(--kit-font-display);
+    font-size: 0.8125rem;
+    line-height: 1;
+    color: var(--kit-ink-muted);
+    cursor: pointer;
+  }
+
+  .kit-lightbox-close:hover {
+    color: var(--kit-ink);
+  }
+}

@@ -72,5 +72,12 @@ jobs:
       - name: Database setup
         run: bin/rails db:test:prepare
 
+      # The specs render PageShell, which links tailwind.css through
+      # Propshaft — the asset exists locally via the dev watcher, so CI
+      # must build it. BUNDLE_FORCE_RUBY_PLATFORM=false is the documented
+      # gotcha for this rake task specifically.
+      - name: Build Tailwind stylesheet
+        run: BUNDLE_FORCE_RUBY_PLATFORM=false bin/rails tailwindcss:build
+
       - name: Run specs
         run: bundle exec rspec

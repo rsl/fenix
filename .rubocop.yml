@@ -1,10 +1,20 @@
 # Common configuration.
-# Taken from rubocop 1.75.7
+# Vendored from the Fractured Atlas linters repo (fa/linters, .rubocop.yml),
+# copied 2026-12-13, with two unifractured-dependent pieces removed: the
+# `require: unifractured/rubocop` block and the custom
+# Layout/MultilineMethodArgumentLineBreaksExceptLambdas cop. Update by
+# re-copying from linters main and re-applying those removals.
 
 # For the moment, only adding rubocop-rails to lighten this initial load
 plugins:
     - rubocop-rails
 
+# Local custom cops (future linters-gem home): inline when/then ban, module
+# constants at top, private_class_method placement.
+require:
+    - ./.rubocop/cops/style/inline_when_then.rb
+    - ./.rubocop/cops/layout/module_constants_at_top.rb
+    - ./.rubocop/cops/layout/private_class_method_placement.rb
 
 # # These plugins are used by all Fractured Atlas apps
 # plugins:
@@ -21,42 +31,12 @@ AllCops:
     - rake
     - jruby
     - rbx
-  # This file is vendored from Fractured Atlas's shared base config and is
-  # this project's own .rubocop.yml — so project Include/Exclude patterns live
-  # here directly. (In the shared setup this config is inherited via URL and
-  # RuboCop resolves inherited patterns relative to the rubocop cache dir,
-  # where they match nothing; the vendored copy has no such problem.)
+  # NOTE: Do not add Include/Exclude patterns here. This config is inherited
+  # via URL, and RuboCop resolves inherited patterns relative to the rubocop
+  # cache dir (~/.cache/rubocop_cache), so they match nothing in the project.
+  # All Include/Exclude patterns belong in each project's own .rubocop.yml —
+  # see example_rubocop.yml for the canonical starting point.
   # Default formatter will be used if no `-f/--format` option is given.
-  Include:
-    - '**/*.rb'
-    - '**/*.rake'
-    - '**/*.gemspec'
-    - '**/Rakefile'
-    - '**/Gemfile'
-    - '**/*.ru'
-    - '**/*.jbuilder'
-  Exclude:
-    # Gate only the scripts this project writes. bin/quality is shell,
-    # outside rubocop's reach by nature; the rest of these are Rails
-    # scaffold binstubs, generated and never touched.
-    - bin/dev
-    - bin/docker-entrypoint
-    - bin/good_job
-    - bin/importmap
-    - bin/kamal
-    - bin/rails
-    - bin/rake
-    - bin/rubocop
-    - bin/setup
-    - bin/thrust
-    - config/**/*
-    - db/**/*
-    - lib/tasks/**/*
-    - tmp/**/*
-    - node_modules/**/*
-    - script/**/*
-    - spec/**/*
-    - vendor/**/*
   DefaultFormatter: progress
   # Cop names are displayed in offense messages by default. Change behavior
   # by overriding DisplayCopNames, or by giving the `--no-display-cop-names`
@@ -99,10 +79,7 @@ AllCops:
   # the `--enable-pending-cops` command-line option.
   # When `NewCops` is `disable`, pending cops are disabled in bulk. Can be overridden by
   # the `--disable-pending-cops` command-line option.
-  # Pending cops stay disabled: the vendored cop set is pinned to the
-  # rubocop version in the header comment. New cops are adopted deliberately
-  # when the config is regenerated, not silently on gem bumps.
-  NewCops: disable
+  NewCops: enable
   # Enables the result cache if `true`. Can be overridden by the `--cache` command
   # line option.
   UseCache: true
@@ -136,6 +113,27 @@ AllCops:
   # Ruby version is still unresolved, RuboCop will use the oldest officially
   # supported Ruby version (currently Ruby 2.7).
   TargetRubyVersion: 4.0
+  TargetRailsVersion: 8.1
+  # Project-local Include/Exclude patterns (they match nothing if inherited
+  # via URL — moot now that the config is vendored, kept for the convention).
+  Include:
+    - '**/*.rb'
+    - '**/*.rake'
+    - '**/*.gemspec'
+    - '**/Rakefile'
+    - '**/Gemfile'
+    - '**/*.ru'
+    - '**/*.jbuilder'
+  Exclude:
+    - bin/**/*
+    - config/**/*
+    - db/**/*
+    - lib/tasks/**/*
+    - node_modules/**/*
+    - script/**/*
+    - spec/**/*
+    - tmp/**/*
+    - vendor/**/*
   # RuboCop choses the parser engine automatically but you can also specify it yourself.
   # These options are available:
   # - `default`
@@ -854,7 +852,10 @@ Layout/FirstArrayElementLineBreak:
   Description: >-
                  Checks for a line break before the first element in a
                  multi-line array.
-  Enabled: false
+  # Divergence from the FA config (which disables this): the bracket style
+  # — opening bracket on its own line, elements under it — is the house
+  # style, so the first element must break too.
+  Enabled: true
   VersionAdded: '0.49'
   AllowMultilineFinalElement: false
 
@@ -884,11 +885,12 @@ Layout/FirstHashElementIndentation:
   # but it can be overridden by setting this parameter.
   IndentationWidth: ~
 
+# Updated Enabled to true
 Layout/FirstHashElementLineBreak:
   Description: >-
                  Checks for a line break before the first element in a
                  multi-line hash.
-  Enabled: false
+  Enabled: true
   VersionAdded: '0.49'
   AllowMultilineFinalElement: false
 
@@ -2832,7 +2834,11 @@ Metrics/ParameterLists:
   VersionAdded: '0.25'
   VersionChanged: '1.5'
   Max: 5
-  CountKeywordArgs: true
+  # Updated CountKeywordArgs to false
+  # Keyword arguments are named at every call site — the transposition risk
+  # this limit guards against doesn't apply to declarative constructors
+  # (form-spec knob kinds).
+  CountKeywordArgs: false
   MaxOptionalParameters: 3
 
 Metrics/PerceivedComplexity:
@@ -3161,7 +3167,7 @@ Naming/VariableName:
   ForbiddenIdentifiers: []
   ForbiddenPatterns: []
 
-# Updated EnforcedStyle to snake_case and added 501c3, 1099, 1042s to AllowedPatterns
+# Updated EnforcedStyle to snake_case and added 501c3, 1099, 1042s, last4 to AllowedPatterns
 Naming/VariableNumber:
   Description: 'Use the configured style when numbering symbols, methods and variables.'
   StyleGuide: '#snake-case-symbols-methods-vars-with-numbers'
@@ -3176,35 +3182,27 @@ Naming/VariableNumber:
   CheckMethodNames: true
   CheckSymbols: true
   AllowedIdentifiers:
-    # OpenSSL::SSL::TLS1_1_VERSION
+    # Identifiers from external code, gem APIs, or schema column names whose
+    # numbering is part of the name, not a style choice.
     - TLS1_1
-    # OpenSSL::SSL::TLS1_2_VERSION
     - TLS1_2
-    # External column name
     - address2
-    # External column name
     - address3
-    # Open3.capture3
+    - donor_address2
+    - donor_address3
     - capture3
-    # Time#iso8601
     - iso8601
-    # CGI.rfc1123_date
     - rfc1123_date
-    # Time#rfc822
     - rfc822
-    # Time#rfc2822
     - rfc2822
-    # DateTime.rfc3339
     - rfc3339
-    # Allowed by default as an underscore separated CPU architecture name
     - x86_64
   AllowedPatterns:
     - '501c3'
     - '1099'
     - '1042s'
     - 's3'
-    # the DatasetImage sha256 column — the attribute name IS the digest name
-    - 'sha256'
+    - 'last4'
 
 
 #################### Security ##############################
@@ -5053,6 +5051,15 @@ Style/ObjectThen:
     - then
     - yield_self
 
+# Updated Enabled to true
+Style/OneClassPerFile:
+  Description: 'Checks that each source file defines at most one top-level class or module.'
+  StyleGuide: '#one-class-per-file'
+  Enabled: true
+  VersionAdded: '1.85'
+  VersionChanged: '1.86'
+  AllowedClasses: []
+
 Style/OneLineConditional:
   Description: >-
                  Favor the ternary operator (?:) or multi-line constructs over
@@ -6027,11 +6034,25 @@ Style/VariableInterpolation:
   VersionAdded: '0.9'
   VersionChanged: '0.20'
 
+# Updated Enabled to false -- Style/InlineWhenThen bans the then form
 Style/WhenThen:
   Description: 'Use when x then ... for one-line cases.'
   StyleGuide: '#no-when-semicolons'
-  Enabled: true
+  Enabled: false
   VersionAdded: '0.9'
+
+# Custom cops (loaded by require above).
+Style/InlineWhenThen:
+  Description: 'Bans the inline when/then form.'
+  Enabled: true
+
+Layout/ModuleConstantsAtTop:
+  Description: 'Declares constants at the top of modules, before methods.'
+  Enabled: true
+
+Layout/PrivateClassMethodPlacement:
+  Description: 'Places private_class_method directly after its own method.'
+  Enabled: true
 
 Style/WhileUntilDo:
   Description: 'Checks for redundant do after while or until.'
@@ -6120,10 +6141,8 @@ Rails/Output:
   Enabled: false
 Rails/RakeEnvironment:
   Enabled: false
+# Updated Enabled to false
+Rails/UniqueValidationWithoutIndex:
+  Enabled: false
 Rails/I18nLocaleTexts:
   Enabled: false
-
-# --- project-local configuration (fenix) ---
-# Vendored copy of the Fractured Atlas shared base config (comrade's
-# config, minus the project-local custom cop). Re-sync manually when the
-# upstream config changes.

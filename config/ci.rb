@@ -3,6 +3,6 @@
 CI.run do
   step "Setup", "bin/setup --skip-server"
 
-  step "Style: Ruby", "bin/rubocop"
-  step "Smells: Ruby", "bundle exec reek --force-exclusion"
+  step "Quality", "bin/quality"
+  step "Tests", "bundle exec rspec"
 end

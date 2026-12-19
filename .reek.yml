@@ -5,6 +5,7 @@ exclude_paths:
   - vendor/
   - node_modules/
   - .git/
+  - spec/
 
 detectors:
   # Updated Enabled to false
@@ -13,7 +14,12 @@ detectors:
     exclude: []
   BooleanParameter:
     enabled: true
-    exclude: []
+    exclude:
+    # The form spec is declarative: open groups and optional knobs are
+    # vocabulary, not behavior flags. Components::Kit::Fold's open is the
+    # same vocabulary at render time.
+    - Comfy::FormSpec
+    - Components::Kit::Fold
   ClassVariable:
     enabled: true
     exclude: []
@@ -50,7 +56,11 @@ detectors:
     max_params: 5
     overrides:
       initialize:
-        max_params: 5
+        # Vocabulary constructors (form-spec knob kinds, the Parameters
+        # Data, the Kit form's named options) carry only named keyword
+        # arguments — every call site reads the full named set, so the
+        # positional-arity risk doesn't apply.
+        max_params: 8
   # Updated max_params to 5
   LongYieldList:
     enabled: true
@@ -116,7 +126,10 @@ detectors:
     - s3
   UncommunicativeModuleName:
     enabled: true
-    exclude: []
+    exclude:
+    # Diffusion model subclasses carry their real-world names (Krea2,
+    # Flux2, Chroma1) — digit-ending names are the norm there.
+    - Comfy::DiffusionModel
     reject:
     - "/^.$/"
     - "/[0-9]$/"

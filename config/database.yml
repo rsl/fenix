@@ -17,12 +17,27 @@ default: &default
   encoding: unicode
   # For details on connection pooling, see Rails configuration guide
   # https://guides.rubyonrails.org/configuring.html#database-pooling
-  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  # The box listener is a forever thread in the jobs process — its lease
+  # holds one connection for the process's life, so the floor is the
+  # worker threads plus one.
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 8 } %>
 
 
 development:
-  <<: *default
-  database: fenix_development
+  # Named, not the bare unnamed shape: mixing a bare database key with a
+  # named sibling makes Rails treat the whole block as one primary and
+  # silently drop the sibling.
+  primary: &primary_development
+    <<: *default
+    database: fenix_development
+
+  # The rail's live path crosses the process boundary — the jobs process
+  # broadcasts stage signals, the async adapter is same-process only — so
+  # cable runs solid_cable in dev too, on its own database.
+  cable:
+    <<: *primary_development
+    database: fenix_development_cable
+    migrations_paths: db/cable_migrate
 
   # The specified database role being used to connect to PostgreSQL.
   # To create additional roles in PostgreSQL see `$ createuser --help`.

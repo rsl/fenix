@@ -10,14 +10,18 @@ module RuboCop
       # @example
       #   # bad
       #   module Relay
-      #     def self.connect; end
+      #     def self.connect
+      #     end
+      #
       #     GAP = 0.5
       #   end
       #
       #   # good
       #   module Relay
       #     GAP = 0.5
-      #     def self.connect; end
+      #
+      #     def self.connect
+      #     end
       #   end
       class ModuleConstantsAtTop < Base
         MSG = 'Declare constants at the top of the module, before its methods.'

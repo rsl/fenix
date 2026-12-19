@@ -8,15 +8,21 @@ module RuboCop
       #
       # @example
       #   # bad
-      #   def self.alpha; end
-      #   def self.beta; end
+      #   def self.alpha
+      #   end
+      #
+      #   def self.beta
+      #   end
+      #
       #   private_class_method :alpha, :beta
       #
       #   # good
-      #   def self.alpha; end
+      #   def self.alpha
+      #   end
       #   private_class_method :alpha
       #
-      #   def self.beta; end
+      #   def self.beta
+      #   end
       #   private_class_method :beta
       class PrivateClassMethodPlacement < Base
         MSG = 'Declare `private_class_method` for one method directly after its own `def self.<name>`.'

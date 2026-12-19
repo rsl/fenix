@@ -1,6 +1,6 @@
 ---
 status: active
-summary: Fenix's open items registry — punted rail elements with prerequisites, plus parked work; fold at triage
+summary: Fenix's open items registry — punted rail elements with prerequisites, review findings, plus parked work; fold at triage
 ---
 
 # Open items
@@ -23,6 +23,24 @@ Review comments asked for two rules stock RuboCop can't express: banning `when .
 - `when ... then` ban — needs a custom RuboCop cop flagging `then?` on `on_when`; `Style/WhenThen` pushes the opposite (it enforces `when x then`) and `Style/MultilineWhenThen` only catches `then` before a next-line body, so single-line `when x then y` passes. Planned home: a custom cop in the shared linter extension, enabled in the shared linter config; fenix consumption (local cop copy vs gem dependency) undecided. Cleanup targets once settled: inline `when` forms in `/Users/rsl/dev/fenix/app/models/comfy/box_listener.rb` and `/Users/rsl/dev/fenix/app/models/llm_expansion/base.rb`.
 - Constants-at-top for modules — `Layout/ClassStructure` implements only `on_class`/`on_sclass` (no `on_module`), so modules like `Comfy::BoxListener` escape it; classes (`Comfy::DiffusionModel`) do trip it. Either extend it to modules via custom cop in the shared config or keep the convention manual. Cleanup target: move `PREVIEW_GAP` to the top of `/Users/rsl/dev/fenix/app/models/comfy/box_listener.rb` either way.
 - Long-line brace blocks → `do ... end` — developer preference; no stock cop enforces a length threshold (`Style/BlockDelimiters` is `line_count_based`). Manual for now. Cleanup candidate: `form_error_messages` in `/Users/rsl/dev/fenix/app/models/comfy/run/t2i.rb`.
+- `private_class_method` placement — every `private_class_method :name` sits immediately after its own method, one name per call; no stock RuboCop cop covers it (`Style/AccessModifierDeclarations` only handles `private`/`protected`/`public`/`module_function`, and the vendored config's `AllowModifiersOnSymbols: true` passes grouped symbol calls) — needs a custom cop alongside the two above. The sweep landed 2026-12-19 across `app/models/` (`t2i.rb`, `gate.rb`, `dimensions.rb` fixed; the rest already conformed).
+
+## Review findings (2026-12-18, branch rsl-domain-core)
+
+Signed off from the whole-branch review; every chunk verdict was needs-changes. All are fix outcomes (no defers) — the scratch ledger is `tmp/review-findings.md`.
+
+- `/Users/rsl/dev/fenix/app/models/comfy/run.rb:21-45` — terminal durations read `updated_at`, so any later write (discard!) rewrites them — fix: stamp a `finished_at` on the done/failed transition.
+- `/Users/rsl/dev/fenix/app/models/comfy/lora_library.rb:97-100` — `last_page?` treats an unreported total as the last page, stopping pagination at page 1 for the bare-array plugin shape — fix: keep paging until the blank page.
+- `/Users/rsl/dev/fenix/app/models/comfy/box_listener.rb:171-176` — `attach_output` partial failure leaves an attachment-less output row that the `exists?` dedupe blocks from retrying — fix: wrap create + attach + mirror in a transaction.
+- `/Users/rsl/dev/fenix/app/models/comfy/linker.rb:70-79` — malformed placeholders fall through as literal strings; the malformed-placeholder raise is unreachable — fix: reject brace-bearing literals that aren't valid placeholders.
+- `/Users/rsl/dev/fenix/app/models/comfy/client.rb:75` and `/Users/rsl/dev/fenix/app/models/llm_expansion/base.rb:74` — EOFError, Net::HTTPBadResponse, and OpenSSL::SSL::SSLError escape the typed failure boundary (no strike, no retry) — fix: add them to both rescue lists.
+- `/Users/rsl/dev/fenix/app/models/llm_expansion/base.rb:118-123` — `extract` assumes the parsed body is a Hash; non-object JSON escapes as an untyped crash with no strike or retry — fix: guard the parsed body type.
+- `/Users/rsl/dev/fenix/app/components/kit/form.rb:190-201` — `lora_entries` rescues the whole map; one bad strength drops every chip on bounce — fix: rescue per entry.
+- `/Users/rsl/dev/fenix/app/controllers/t2i/runs_controller.rb:51-53` — full draft stored in the 4KB cookie session; a long idea raises CookieOverflow — fix: bound idea length or move the draft server-side.
+- `/Users/rsl/dev/fenix/app/components/kit/knob.rb:81-98` — seed wrapper lacks `data-controller="kit--seed"`; random/clear/reuse actions are inert — fix: attach the controller.
+- `/Users/rsl/dev/fenix/app/javascript/controllers/kit/lora_cell_controller.js:62-64` — `removed` dispatched after `element.remove()`, so the list never hears it (stale trigger chips, no draft PATCH) — fix: dispatch before removing.
+- `/Users/rsl/dev/fenix/lib/tasks/comfy_bindings.rake:15` — `Comfy::Node.descendants` without eager loading reports a clean drift file in development — fix: eager-load before collecting descendants.
+- `/Users/rsl/dev/fenix/spec/components/pages/runs/rail_spec.rb:26-35` — the expanding/rendering priority assertions can't fail (the promoted run is also the oldest) — fix: promote a newer run so only priority selects it.
 
 ## Parked (from earlier sessions)
 

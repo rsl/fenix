@@ -47,6 +47,10 @@ appear in code, docs, or the log:
   even without a migration). App-code changes under `app/**` are the web
   reloader's job — no restart ritual. Prefer rail-empty moments for
   worker restarts.
+- **Migrate immediately.** After creating or editing a migration, run
+  `bin/rails db:migrate` right away — the dev server raises
+  `PendingMigrationError` on every page load while a migration is
+  pending, blocking the developer's use of the app.
 - **Debugging posture.** When the app shows something wrong, the first
   hypothesis is our code — never stale-cache, never "the framework
   changed," never "perhaps the browser." Restart to rule staleness out

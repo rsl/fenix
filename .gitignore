@@ -10,6 +10,9 @@
 # Ignore all environment files.
 /.env*
 
+# Ignore the CodeGraph index.
+/.codegraph
+
 # Ignore all logfiles and tempfiles.
 /log/*
 /tmp/*
@@ -24,6 +27,7 @@
 /.agent-notes/sessions/
 /.agent-notes/local/
 /.agent-notes/personal/
+/.agent-notes/handoffs/
 /.agent-notes/handoff-*.md
 !/tmp/pids/
 !/tmp/pids/.keep

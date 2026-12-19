@@ -9,6 +9,13 @@
 plugins:
     - rubocop-rails
 
+# Local custom cops (future linters-gem home): inline when/then ban, module
+# constants at top, private_class_method placement.
+require:
+    - ./.rubocop/cops/style/inline_when_then.rb
+    - ./.rubocop/cops/layout/module_constants_at_top.rb
+    - ./.rubocop/cops/layout/private_class_method_placement.rb
+
 # # These plugins are used by all Fractured Atlas apps
 # plugins:
 #   - rubocop-capybara
@@ -6027,11 +6034,25 @@ Style/VariableInterpolation:
   VersionAdded: '0.9'
   VersionChanged: '0.20'
 
+# Updated Enabled to false -- Style/InlineWhenThen bans the then form
 Style/WhenThen:
   Description: 'Use when x then ... for one-line cases.'
   StyleGuide: '#no-when-semicolons'
-  Enabled: true
+  Enabled: false
   VersionAdded: '0.9'
+
+# Custom cops (loaded by require above).
+Style/InlineWhenThen:
+  Description: 'Bans the inline when/then form.'
+  Enabled: true
+
+Layout/ModuleConstantsAtTop:
+  Description: 'Declares constants at the top of modules, before methods.'
+  Enabled: true
+
+Layout/PrivateClassMethodPlacement:
+  Description: 'Places private_class_method directly after its own method.'
+  Enabled: true
 
 Style/WhileUntilDo:
   Description: 'Checks for redundant do after while or until.'

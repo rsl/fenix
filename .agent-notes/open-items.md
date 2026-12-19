@@ -18,12 +18,12 @@ Chimera's output rail carries furniture fenix never built — punted, not reject
 
 ## Deferred lint decisions (2026-12-16, PR #4 review)
 
-Review comments asked for two rules stock RuboCop can't express: banning `when ... then`, and constants-at-top in modules. Parked until the custom-cop approach and shared placement are figured out; cleanup (fix the flagged sites and close this section) when they are.
+Review comments asked for rules stock RuboCop can't express. The custom cops now live locally in `/Users/rsl/dev/fenix/.rubocop/cops/` (loaded via `require:` in `.rubocop.yml`) and the flagged sites are fixed; migrating them into the linters-as-a-gem restructure is the remaining step.
 
-- `when ... then` ban — needs a custom RuboCop cop flagging `then?` on `on_when`; `Style/WhenThen` pushes the opposite (it enforces `when x then`) and `Style/MultilineWhenThen` only catches `then` before a next-line body, so single-line `when x then y` passes. Planned home: a custom cop in the shared linter extension, enabled in the shared linter config; fenix consumption (local cop copy vs gem dependency) undecided. Cleanup targets once settled: inline `when` forms in `/Users/rsl/dev/fenix/app/models/comfy/box_listener.rb` and `/Users/rsl/dev/fenix/app/models/llm_expansion/base.rb`.
-- Constants-at-top for modules — `Layout/ClassStructure` implements only `on_class`/`on_sclass` (no `on_module`), so modules like `Comfy::BoxListener` escape it; classes (`Comfy::DiffusionModel`) do trip it. Either extend it to modules via custom cop in the shared config or keep the convention manual. Cleanup target: move `PREVIEW_GAP` to the top of `/Users/rsl/dev/fenix/app/models/comfy/box_listener.rb` either way.
-- Long-line brace blocks → `do ... end` — developer preference; no stock cop enforces a length threshold (`Style/BlockDelimiters` is `line_count_based`). Manual for now. Cleanup candidate: `form_error_messages` in `/Users/rsl/dev/fenix/app/models/comfy/run/t2i.rb`.
-- `private_class_method` placement — every `private_class_method :name` sits immediately after its own method, one name per call; no stock RuboCop cop covers it (`Style/AccessModifierDeclarations` only handles `private`/`protected`/`public`/`module_function`, and the vendored config's `AllowModifiersOnSymbols: true` passes grouped symbol calls) — needs a custom cop alongside the two above. The sweep landed 2026-12-19 across `app/models/` (`t2i.rb`, `gate.rb`, `dimensions.rb` fixed; the rest already conformed).
+- `Style/InlineWhenThen` — bans `when condition then body`; stock `Style/WhenThen` pushes the opposite and is disabled. Cleaned: all inline `when` forms in `app/`.
+- `Layout/ModuleConstantsAtTop` — constants before methods in modules (`Layout/ClassStructure` has no `on_module`). Cleaned: `PREVIEW_GAP` moved to the top of `/Users/rsl/dev/fenix/app/models/comfy/box_listener.rb`.
+- `Layout/PrivateClassMethodPlacement` — one `private_class_method :name` directly after its own `def self.name`. Cleaned across `app/models/`.
+- Long-line brace blocks → `do ... end` — developer preference; no stock cop enforces a length threshold (`Style/BlockDelimiters` is `line_count_based`). Manual; `form_error_messages` in `/Users/rsl/dev/fenix/app/models/comfy/run/t2i.rb` converted to `do ... end`.
 
 ## Review findings (2026-12-18, branch rsl-domain-core)
 

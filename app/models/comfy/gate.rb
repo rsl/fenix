@@ -22,6 +22,28 @@ module Comfy
       end
     end
 
+    # The release-side hook: hand the oldest queued run a fresh job. A
+    # settling run calls this; resume! calls it after unpausing. Duplicate
+    # calls are harmless — a job for a run that is no longer queued
+    # returns without dispatching. Discarded runs are out of the line:
+    # a tombstoned run still reads status queued, and counting it here
+    # handed jobs to runs that can never dispatch (the 2026-12-14 stall).
+    def self.dispatch_next
+      next_run = Comfy::Run.where(discarded_at: nil).where(status: 'queued').order(:id).first
+      return unless next_run
+      return if unfinished_job_for?(next_run)
+
+      Comfy::RunJob.perform_later(next_run)
+    end
+
+    def self.holding?
+      Comfy::Run.where(discarded_at: nil).exists?(status: Comfy::Run::Lifecycle::GATE_STATUSES)
+    end
+
+    def self.older_queued_run?(run)
+      Comfy::Run.where(discarded_at: nil).where(status: 'queued').exists?(id: ...run.id)
+    end
+
     # The checks and the transition are one atomic step under a
     # transaction-scoped advisory lock: two jobs landing in the same
     # instant (runs 70/71, 2026-12-14) otherwise both pass holding?
@@ -50,20 +72,6 @@ module Comfy
     end
     private_class_method :claim_locked_run
 
-    # The release-side hook: hand the oldest queued run a fresh job. A
-    # settling run calls this; resume! calls it after unpausing. Duplicate
-    # calls are harmless — a job for a run that is no longer queued
-    # returns without dispatching. Discarded runs are out of the line:
-    # a tombstoned run still reads status queued, and counting it here
-    # handed jobs to runs that can never dispatch (the 2026-12-14 stall).
-    def self.dispatch_next
-      next_run = Comfy::Run.where(discarded_at: nil).where(status: 'queued').order(:id).first
-      return unless next_run
-      return if unfinished_job_for?(next_run)
-
-      Comfy::RunJob.perform_later(next_run)
-    end
-
     # A run with an unfinished dispatch job — including a Held retry —
     # already has an owner; enqueueing a fresh job beside it created two
     # live jobs for the same run.
@@ -72,13 +80,5 @@ module Comfy
         .exists?(["serialized_params -> 'arguments' -> 0 ->> '_aj_globalid' = ?", run.to_global_id.to_param])
     end
     private_class_method :unfinished_job_for?
-
-    def self.holding?
-      Comfy::Run.where(discarded_at: nil).exists?(status: Comfy::Run::Lifecycle::GATE_STATUSES)
-    end
-
-    def self.older_queued_run?(run)
-      Comfy::Run.where(discarded_at: nil).where(status: 'queued').exists?(id: ...run.id)
-    end
   end
 end

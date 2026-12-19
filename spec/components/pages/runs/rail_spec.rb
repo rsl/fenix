@@ -13,8 +13,8 @@ RSpec.describe Components::Pages::Runs::Rail do
     finished.transition_to!(:expanding)
     finished.transition_to!(:rendering)
     finished.transition_to!(:done)
-    queued = Comfy::Run::T2I.create!(base_prompt: 'older live', params: Comfy::Run::T2I::ParametersCoder.default)
-    Comfy::Run::T2I.create!(base_prompt: 'newest live', params: Comfy::Run::T2I::ParametersCoder.default)
+    Comfy::Run::T2I.create!(base_prompt: 'older live', params: Comfy::Run::T2I::ParametersCoder.default)
+    promoted = Comfy::Run::T2I.create!(base_prompt: 'promoted live', params: Comfy::Run::T2I::ParametersCoder.default)
     runs = Comfy::Run.order(id: :desc).limit(10).includes(:outputs)
 
     html = fragment(runs: runs)
@@ -23,16 +23,17 @@ RSpec.describe Components::Pages::Runs::Rail do
     # Two queued runs: oldest-first, the gate's own FIFO order.
     expect(html.at('.kit-active-slot-label').text).to eq('older live')
 
-    queued.begin_expanding!
+    promoted.begin_expanding!
     html = fragment(runs: runs)
 
-    # The expanding run outranks the queued ones.
-    expect(html.at('.kit-active-slot-label').text).to eq('older live')
+    # The expanding run outranks the queued one even though it is newer —
+    # only priority selects it.
+    expect(html.at('.kit-active-slot-label').text).to eq('promoted live')
 
-    queued.transition_to!(:rendering)
+    promoted.transition_to!(:rendering)
     html = fragment(runs: runs)
 
-    expect(html.at('.kit-active-slot-label').text).to eq('older live')
+    expect(html.at('.kit-active-slot-label').text).to eq('promoted live')
   end
 
   it 'renders no slot when nothing is in flight' do

@@ -21,8 +21,8 @@ module Comfy
     def duration
       return unless started_at
 
-      finish = working? ? Time.current : updated_at
-      finish - started_at
+      finish = working? ? Time.current : finished_at
+      finish - started_at if finish
     end
 
     def expansion_duration
@@ -33,15 +33,15 @@ module Comfy
       elsif status == 'expanding'
         Time.current - started_at
       elsif failed?
-        updated_at - started_at
+        finished_at - started_at if finished_at
       end
     end
 
     def render_duration
       return unless rendering_started_at
 
-      finish = status == 'rendering' ? Time.current : updated_at
-      finish - rendering_started_at
+      finish = status == 'rendering' ? Time.current : finished_at
+      finish - rendering_started_at if finish
     end
   end
 end

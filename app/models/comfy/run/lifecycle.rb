@@ -28,6 +28,8 @@ module Comfy
 
       WORKING_STATUSES = %w[pending expanding rendering].freeze
 
+      TERMINAL_STATUSES = %w[done failed].freeze
+
       included do
         enum :status, STATUS_ORDER.index_by(&:itself)
       end
@@ -38,7 +40,13 @@ module Comfy
           raise ArgumentError, "cannot transition a #{ status } run to #{ new_status }"
         end
 
-        self.status_reason = new_status.to_sym == :failed ? required_reason(reason) : nil
+        self.status_reason =
+          case new_status.to_sym
+          when :failed
+            required_reason(reason)
+          when :pending
+            reason
+          end
         stamp_work_clock(new_status)
         self.status = new_status
         save!
@@ -99,10 +107,12 @@ module Comfy
       # The work clocks: started_at opens at the first gate status (queue
       # time stays out of every duration), rendering_started_at opens at
       # the render leg — the boundary between the LLM's work and the
-      # box's.
+      # box's — and finished_at closes the terminal transition, so later
+      # writes (discard!) never rewrite a run's durations.
       def stamp_work_clock(new_status)
         self.started_at ||= Time.current if GATE_STATUSES.include?(new_status.to_s)
         self.rendering_started_at ||= Time.current if new_status.to_s == 'rendering'
+        self.finished_at ||= Time.current if TERMINAL_STATUSES.include?(new_status.to_s)
       end
 
       def required_reason(reason)

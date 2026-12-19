@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -71,6 +71,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
     t.datetime "started_at"
     t.datetime "rendering_started_at"
     t.string "runner_job_id"
+    t.datetime "finished_at"
     t.index ["status"], name: "index_comfy_runs_on_status"
   end
 
@@ -210,6 +211,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_120100) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["endpoint"], name: "index_pipeline_breakers_on_endpoint", unique: true
+  end
+
+  create_table "t2i_drafts", force: :cascade do |t|
+    t.string "token", null: false
+    t.jsonb "form_values", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["token"], name: "index_t2i_drafts_on_token", unique: true
   end
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"

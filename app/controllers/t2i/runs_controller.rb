@@ -22,7 +22,7 @@ module T2I
     end
 
     # Unsubmitted edits persist too: the form's draft controller debounce-
-    # PATCHes the knob values here; the session is the draft's truth, so a
+    # PATCHes the knob values here; the draft row is the truth, so a
     # reload without a submit still renders the visitor's values.
     def draft
       remember_form
@@ -32,17 +32,36 @@ module T2I
     # Reset: the mode's draft is discarded and the form renders its spec
     # defaults — per mode, since each mode owns its draft key and spec.
     def reset
-      session.delete(:t2i_form)
+      T2I::Draft.find_by(token: session[:t2i_draft_token])&.update!(form_values: {})
+      redirect_to t2i_path
+    end
+
+    # Resume: the manual unpause the breaker law demands — untrips every
+    # endpoint and sends the parked runs back to queued in original order.
+    def resume
+      Pipeline::Breakers.resume!
       redirect_to t2i_path
     end
 
     private
 
-    # The visitor's settings persist across reloads — the cookie session
-    # carries the last submitted values, server-side truth, re-fed to the
-    # form on the next GET.
+    # The visitor's settings persist across reloads — a draft row keyed by
+    # the session's token carries the last submitted values, re-fed to the
+    # form on the next GET. The token is the only draft fact in the cookie
+    # session, so a long idea can never overflow the 4KB cap.
     def remember_form
-      session[:t2i_form] = form_params.to_h
+      draft = T2I::Draft.find_or_initialize_by(token: draft_token)
+      draft.update!(form_values: form_params.to_h)
+    end
+
+    # The draft's values for this session; a fresh visitor has no token
+    # yet, so the draft reads as empty.
+    def draft_values
+      T2I::Draft.find_by(token: draft_token)&.form_values.to_h
+    end
+
+    def draft_token
+      session[:t2i_draft_token] ||= SecureRandom.uuid
     end
 
     # The inputs carry the form spec's keys at the top level — the kit
@@ -58,9 +77,9 @@ module T2I
     end
 
     # The t2i workspace assembly — every t2i page renders through this one
-    # builder. The compose view and the run view read the session draft;
+    # builder. The compose view and the run view read the session's draft;
     # the bounce re-renders the just-posted values (remember_form has
-    # stored them by then, so the session is current either way). The run
+    # stored them by then, so the draft is current either way). The run
     # view's dialog opens from the address itself — lightbox_controller.js
     # reads the path on connect.
     def workspace(errors: nil, status: :ok)
@@ -69,7 +88,7 @@ module T2I
         fold_states: fold_states,
         url: t2i_runs_path,
         rail_url: t2i_runs_path,
-        values: session[:t2i_form].to_h.symbolize_keys,
+        values: draft_values.symbolize_keys,
         errors: errors.to_h,
         runs: rail_runs,
         **Comfy::LoraLibrary.form_props(Comfy::DiffusionModel::Krea2),

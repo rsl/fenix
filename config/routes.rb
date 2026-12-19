@@ -15,6 +15,7 @@ Rails.application.routes.draw do
     post "runs" => "runs#create"
     patch "runs" => "runs#draft"
     post "runs/reset" => "runs#reset"
+    post "runs/resume" => "runs#resume"
     get "runs/:id" => "runs#show", as: :run
   end
 

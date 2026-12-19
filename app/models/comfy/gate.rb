@@ -35,6 +35,7 @@ module Comfy
       )
       raise Held, 'the gate is being claimed' unless locked
     end
+    private_class_method :acquire_gate_lock!
 
     def self.claim_locked_run(run, runner_job_id)
       run.lock!
@@ -47,7 +48,7 @@ module Comfy
       run.expand? ? run.begin_expanding! : run.begin_rendering!
       run
     end
-    private_class_method :acquire_gate_lock!, :claim_locked_run
+    private_class_method :claim_locked_run
 
     # The release-side hook: hand the oldest queued run a fresh job. A
     # settling run calls this; resume! calls it after unpausing. Duplicate

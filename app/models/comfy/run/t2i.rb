@@ -121,6 +121,7 @@ module Comfy
         validation.errors.add(:base, error.message)
         raise ActiveRecord::RecordInvalid, validation
       end
+      private_class_method :build_validated_run
 
       # Called only after validate_form_selections! has checked the batch
       # knob against its options — a tampered count never reaches here.
@@ -175,10 +176,12 @@ module Comfy
         FormSpec::T2I.groups.flat_map(&:knobs).each { |knob| validate_form_selection(run, values, knob) }
         validate_form_loras!(run, values)
       end
+      private_class_method :validate_form!
 
       def self.form_value(values, key)
         values[key].presence || FormSpec::T2I.find(key).default
       end
+      private_class_method :form_value
 
       # Dimensions derive from the aspect and resolution knobs — the same
       # computation the record stores — and the sampler tail resolves blank
@@ -262,6 +265,7 @@ module Comfy
       rescue NoMethodError, TypeError
         run.errors.add(:loras, 'must be a mapping of LoRA states')
       end
+      private_class_method :validate_form_loras!
 
       def self.validate_form_lora!(run, name, state)
         attributes = state.to_h.symbolize_keys
@@ -271,12 +275,14 @@ module Comfy
       rescue NoMethodError, TypeError
         run.errors.add(:loras, "strength for #{ name } must be a number")
       end
+      private_class_method :validate_form_lora!
 
       def self.validate_form_lora_strength!(run, name, raw_strength)
         Float(raw_strength.presence || 1.0)
       rescue ArgumentError, TypeError
         run.errors.add(:loras, "strength for #{ name } must be a number")
       end
+      private_class_method :validate_form_lora_strength!
 
       def self.validate_form_selection(run, values, knob)
         case knob.kind
@@ -288,6 +294,7 @@ module Comfy
           validate_toggle_value(run, knob, values[knob.key])
         end
       end
+      private_class_method :validate_form_selection
 
       def self.validate_select_value(run, values, knob)
         value = values[knob.key].presence || knob.default
@@ -295,6 +302,7 @@ module Comfy
 
         run.errors.add(knob.key, 'is not a valid choice')
       end
+      private_class_method :validate_select_value
 
       def self.validate_number_value(run, knob, value)
         number = Float(value)
@@ -304,6 +312,7 @@ module Comfy
       rescue ArgumentError, TypeError
         run.errors.add(knob.key, 'must be a number')
       end
+      private_class_method :validate_number_value
 
       def self.validate_toggle_value(run, knob, raw)
         return if raw.blank?
@@ -312,11 +321,7 @@ module Comfy
       rescue ArgumentError
         run.errors.add(knob.key, 'is not a valid choice')
       end
-
-      private_class_method :validate_form_selection, :validate_select_value, :validate_number_value,
-        :validate_toggle_value
-      private_class_method :validate_form!, :form_value, :build_validated_run
-      private_class_method :validate_form_lora!, :validate_form_lora_strength!
+      private_class_method :validate_toggle_value
 
       # Expansion is opt-in per run: a configured expander class turns on
       # the expanding stage (blank idea + expand-on bounces at submit —

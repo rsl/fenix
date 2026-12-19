@@ -24,14 +24,16 @@ module Comfy
           parts.size == 2 && parts.all? { |part| part.is_a?(Integer) && part.positive? }
         end
 
-        private_class_method def self.validate_input(parts, resolution)
+        def self.validate_input(parts, resolution)
           raise ArgumentError, "bad aspect #{ parts.inspect }" unless valid_ratio?(parts)
           raise ArgumentError, "resolution must be positive: #{ resolution.inspect }" unless resolution.to_i.positive?
         end
+        private_class_method :validate_input
 
-        private_class_method def self.floor_to_quantum(value)
+        def self.floor_to_quantum(value)
           (value.to_i / LATENT_QUANTUM) * LATENT_QUANTUM
         end
+        private_class_method :floor_to_quantum
       end
     end
   end

@@ -60,8 +60,8 @@ export default class extends Controller {
     }
 
     clearTimeout(this.disarmTimer)
-    this.element.remove()
     this.dispatch("removed")
+    this.element.remove()
   }
 
   strength() {

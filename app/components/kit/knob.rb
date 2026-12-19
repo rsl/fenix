@@ -79,7 +79,7 @@ module Components
       # reuse-last (only when a last seed exists). Random holds the leftmost
       # slot so it never jumps as reuse-last comes and goes at the right.
       def render_seed
-        div(class: 'kit-knob-actions') do
+        div(class: 'kit-knob-actions', data: { controller: 'kit--seed' }) do
           input(
             type: 'text',
             name: @name,

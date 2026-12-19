@@ -186,18 +186,24 @@ module Components
 
       # The posted shape is loras[NAME][active/strength]; a draft round-
       # trip through the session stringifies every key. Normalize to
-      # {name:, active:, strength:} in posted order — the run order.
+      # {name:, active:, strength:} in posted order — the run order. A
+      # bad strength falls back to the default per entry, never dropping
+      # the whole chip list on a bounce.
       def lora_entries
         @values[:loras].to_h.map do |name, state|
           state = state.to_h.symbolize_keys
           {
             name: name,
             active: state[:active].to_s == 'true',
-            strength: Float(state[:strength].presence || 1.0),
+            strength: lora_strength(state[:strength]),
           }
         end
-      rescue ArgumentError
-        []
+      end
+
+      def lora_strength(raw)
+        Float(raw.presence || 1.0)
+      rescue ArgumentError, TypeError
+        1.0
       end
 
       # The fold-state cookie is keyed the way the fold controller keys it —

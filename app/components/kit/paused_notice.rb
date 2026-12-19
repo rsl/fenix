@@ -19,7 +19,12 @@ module Components
       def view_template
         div(class: 'kit-paused-notice') do
           span(class: 'kit-paused-notice-reason') { "Queue paused — #{ @reason }" }
-          form(method: 'post', action: @resume_url, class: 'kit-paused-notice-form', data: { turbo_frame: '_top' }) do
+          form(
+            method: 'post',
+            action: @resume_url,
+            class: 'kit-paused-notice-form',
+            data: { turbo_frame: '_top' },
+          ) do
             render_csrf_token
             button(class: 'kit-paused-notice-resume', type: 'submit') { 'Resume' }
           end

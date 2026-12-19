@@ -26,7 +26,9 @@ module Comfy
 
         def self.validate_input(parts, resolution)
           raise ArgumentError, "bad aspect #{ parts.inspect }" unless valid_ratio?(parts)
-          raise ArgumentError, "resolution must be positive: #{ resolution.inspect }" unless resolution.to_i.positive?
+          return if resolution.to_i.positive?
+
+          raise ArgumentError, "resolution must be positive: #{ resolution.inspect }"
         end
         private_class_method :validate_input
 

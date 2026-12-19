@@ -72,10 +72,16 @@ module Comfy
       when Comfy::Component::PortReference
         link_target(stage_name, value)
       when String
-        value.match?(PLACEHOLDER) ? placeholder_target(stage_name, value) : value
+        brace_bearing?(value) ? placeholder_target(stage_name, value) : value
       else
         value
       end
+    end
+
+    # Any literal carrying a brace is placeholder intent — a valid one
+    # resolves, a malformed one raises inside placeholder_target.
+    def brace_bearing?(value)
+      value.include?('{') || value.include?('}')
     end
 
     # A consumed port resolves through the composition's wiring; an

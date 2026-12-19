@@ -3,6 +3,13 @@
 module Components
   module Kit
     class Knob < Base
+      KIND_RENDERERS = {
+        text: :render_text,
+        number: :render_number,
+        select: :render_select,
+        seed: :render_seed,
+      }.freeze
+
       def self.humanize(value) = value.to_s.tr('_', ' ').capitalize
 
       def initialize(knob:, value:, name:, last_seed: nil, error: nil)
@@ -35,20 +42,11 @@ module Components
 
       def knob_classes = @knob.half ? 'kit-knob kit-knob-half' : 'kit-knob'
 
-      # rubocop:disable-next Metrics/MethodLength -- one arm per knob kind; the vocabulary is the method's size.
       def render_control
-        case @knob.kind
-        when :text
-          render_text
-        when :number
-          render_number
-        when :select
-          render_select
-        when :seed
-          render_seed
-        else
+        renderer = KIND_RENDERERS.fetch(@knob.kind) do
           raise ArgumentError, "unknown knob kind: #{ @knob.kind.inspect }"
         end
+        method(renderer).call
       end
 
       def render_text

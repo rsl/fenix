@@ -19,10 +19,21 @@ module Components
             entries: RunRailEntries.for(@runs),
             url: @url,
             slot: (ActiveSlot.new(run: active_run) if active_run),
+            notice: paused_notice,
           )
         end
 
         private
+
+        # The breaker pause banner rides inside the rail's frame so it
+        # appears and clears live with the run signals. Nil while dispatch
+        # is open — no notice, no dead control.
+        def paused_notice
+          pause_reason = Pipeline::Breakers.pause_reason
+          return unless pause_reason
+
+          Components::Kit::PausedNotice.new(reason: pause_reason, resume_url: '/t2i/runs/resume')
+        end
 
         # The pinned run, picked from the records — never from the rail's
         # window: a batch queues copies newer than the rendering run, so

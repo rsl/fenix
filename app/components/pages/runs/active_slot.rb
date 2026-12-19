@@ -16,7 +16,10 @@ module Components
         def view_template
           div(
             class: 'kit-active-slot',
-            data: { controller: 'pages--active-slot', pages__active_slot_run_id_value: @run.id },
+            data: {
+              controller: 'pages--active-slot',
+              pages__active_slot_run_id_value: @run.id,
+            },
           ) do
             media
             caption

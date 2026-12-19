@@ -824,22 +824,26 @@
     background: transparent;
   }
 
-  /* The running face: the hold flicker — soft diagonal stripes crawling
-     across the square (chimera's SMPTE hold screen, in kit tokens);
-     reduced motion freezes the crawl and leaves a static stripe. */
+  /* The running face: the hold box wears chimera's SMPTE test card —
+     the real image, not a hatch approximation — with its subtle
+     opacity-breathe flicker. Preview frames replace the card as pixels
+     arrive, and reduced motion freezes the breathe on a static card. */
   .kit-run-tile-running .kit-run-tile-media {
     border: 1px solid var(--kit-line);
-    background: repeating-linear-gradient(
-      45deg,
-      var(--kit-surface) 0 6px,
-      var(--kit-line) 6px 12px
-    );
-    animation: kit-run-rail-flicker 1.6s linear infinite;
+    background-image: url("smpte-bars.png");
+    background-size: cover;
+    background-position: center;
+    animation: kit-holdflicker 2.4s linear infinite;
   }
 
-  @keyframes kit-run-rail-flicker {
-    from { background-position: 0 0; }
-    to { background-position: 17px 17px; }
+  @keyframes kit-holdflicker {
+    0%, 100% { opacity: 1; }
+    12% { opacity: 0.94; }
+    13% { opacity: 1; }
+    47% { opacity: 0.96; }
+    48% { opacity: 1; }
+    71% { opacity: 0.93; }
+    72% { opacity: 1; }
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -881,6 +885,41 @@
     color: var(--kit-ink-muted);
   }
 
+  /* The breaker pause banner: one quiet row inside the rail column,
+     reason on the left, manual Resume on the right. */
+  .kit-paused-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: var(--kit-surface);
+  }
+
+  .kit-paused-notice-reason {
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    color: var(--kit-accent-deep);
+  }
+
+  /* The secondary-button voice, matching .kit-reset. */
+  .kit-paused-notice-resume {
+    flex: none;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--kit-ink);
+    border-radius: var(--kit-radius);
+    background: transparent;
+    color: var(--kit-ink);
+    font-family: var(--kit-font-sans);
+    font-size: 0.75rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
   /* The active slot: the pinned in-flight run above the rail — its
      latest output at size, the status beside it. Renders only while a
      run is live; the empty box is the honest wait. */
@@ -889,7 +928,7 @@
   }
 
   /* The media box claims the run's aspect ratio (inline style from the
-     record) whether it holds pixels or the hatch — the frame controller
+     record) whether it holds pixels or the SMPTE card — the frame controller
      swaps children under it, and the box must not move between paints. */
   .kit-active-slot-media {
     width: 100%;
@@ -905,16 +944,19 @@
     object-fit: contain;
   }
 
+  /* The active-slot hold box wears chimera's SMPTE test card — the real
+     image, not a hatch approximation — with its subtle opacity-breathe
+     flicker. Preview frames and delivered outputs replace the empty box
+     in the slot (pixels take precedence), and reduced motion freezes the
+     breathe on a static card. */
   .kit-active-slot-empty {
     width: 100%;
     height: 100%;
     border: 1px solid var(--kit-line);
-    background: repeating-linear-gradient(
-      45deg,
-      var(--kit-surface) 0 6px,
-      var(--kit-line) 6px 12px
-    );
-    animation: kit-run-rail-flicker 2s linear infinite;
+    background-image: url("smpte-bars.png");
+    background-size: cover;
+    background-position: center;
+    animation: kit-holdflicker 2.4s linear infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -971,11 +1013,6 @@
     height: 100dvh;
     max-width: none;
     max-height: none;
-    /* Swipes step the walk; they must never start a text selection or
-       paint a tap flash. */
-    user-select: none;
-    -webkit-user-select: none;
-    -webkit-tap-highlight-color: transparent;
   }
 
   .kit-lightbox::backdrop {
@@ -1007,6 +1044,12 @@
     justify-content: center;
     gap: 0.5rem;
     padding: 1rem;
+    /* Swipes on the viewer step the walk; they must never start a text
+       selection or paint a tap flash. Scoped here, not to the dialog
+       root, so the sidebar's facts stay selectable and copyable. */
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .kit-lightbox-stage {
@@ -1101,6 +1144,8 @@
        positions. */
     box-shadow: -1px 0 0 0 var(--kit-surface);
     padding: 1.25rem;
+    user-select: text;
+    -webkit-user-select: text;
   }
 
   /* The sidebar's header row: bold run id, status badge, created stamp.

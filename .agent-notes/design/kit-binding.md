@@ -44,6 +44,12 @@ A status chip. Props: `label:`, `tone:` (`:neutral` default; `:active`, `:done`,
 ### `Components::Kit::Details`
 The read-side companion to the form — a label/value list for a record's facts. Props: `entries:` (array of `{ label:, value: }` hashes). Renders `kit-details` rows collapsing their borders.
 
+### `Components::Kit::PausedNotice`
+The breaker pause banner. Props: `reason:` (String, the tripped endpoint's reason — the page reads it from `Pipeline::Breakers.pause_reason`), `resume_url:` (String, the manual resume route). Renders `kit-paused-notice` (a quiet flex row, hairline border) with `kit-paused-notice-reason` (`"Queue paused — #{ reason }"`, small sans in `--kit-accent-deep`) and a raw `form` (`method: post`, `kit-paused-notice-form`, `data-turbo-frame="_top"`) holding a hidden `authenticity_token` input and a `kit-paused-notice-resume` submit button labeled `Resume`. The form carries its own CSRF token because a raw form tag gets none for free (same guard as `Kit::Form#render_csrf_token`: standalone spec renders have no view context); `data-turbo-frame="_top"` makes the resume submit escape the rail's turbo-frame so the redirect renders the full page rather than a frame fragment.
+
+### `Components::Kit::RunRail`
+The run rail: recent runs as live tiles inside one self-refreshing `turbo-frame` (`id="run-rail"`, `kit-run-rail`) driven by the `kit--run-rail` controller. Props: `entries:` (plain data hashes mapped by the page), `url:` (frame src, nil on frame-reload responses), `slot:` (optional component rendered above the grid — the active slot), `notice:` (optional component rendered above the slot — `Kit::PausedNotice`). Renders `kit-run-rail-grid` of `kit-run-tile` tiles or `kit-run-rail-empty` when the window is empty. Both `notice:` and `slot:` live inside the frame so they appear and clear live with the run signals.
+
 ## Future components (proposed, not built)
 
 ### Fold summary (proposed contract, phase 5)

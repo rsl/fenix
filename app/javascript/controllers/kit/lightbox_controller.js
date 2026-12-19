@@ -5,8 +5,10 @@ import { Controller } from '@hotwired/stimulus'
 // handling, so rail rows keep their href as the no-JS fallback. The
 // fragment comes from the server (the record is the truth); ESC is the
 // dialog element's own; backdrop click closes. Arrow keys, the on-pane
-// buttons, and horizontal swipe step through the FULL run history — each
-// fragment stamps its literal newer/older neighbors, so the walk runs
+// buttons, and horizontal swipe on the viewer step through the FULL run
+// history — a pointer sequence touching the sidebar is a selection
+// gesture, never a step. Each fragment stamps its literal newer/older
+// neighbors, so the walk runs
 // end to end regardless of what the page's rail shows. Every pane still
 // loads from the record.
 //
@@ -50,11 +52,21 @@ export default class extends Controller {
       if (event.key === 'ArrowLeft') { event.preventDefault(); this.previous() }
       if (event.key === 'ArrowRight') { event.preventDefault(); this.next() }
     }
-    this.onPointerDown = (event) => { this.swipeStartX = event.clientX }
+    // Swipes step the walk only from the viewer — a pointer sequence
+    // touching the sidebar is drag-selecting its facts, so it must
+    // neither navigate away nor clear the selection.
+    this.onPointerDown = (event) => {
+      if (event.target.closest('.kit-lightbox-sidebar')) {
+        this.swipeStartX = undefined
+        return
+      }
+      this.swipeStartX = event.clientX
+    }
     this.onPointerUp = (event) => {
       if (this.swipeStartX === undefined) return
       const delta = event.clientX - this.swipeStartX
       this.swipeStartX = undefined
+      if (event.target.closest('.kit-lightbox-sidebar')) return
       if (delta > 50) this.previous()
       if (delta < -50) this.next()
     }

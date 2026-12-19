@@ -20,7 +20,7 @@ module Components
             if image_url
               img(class: 'kit-lightbox-image', src: image_url, alt: @run.base_prompt)
             else
-              p(class: 'kit-lightbox-empty') { 'No output yet' }
+              p(class: 'kit-lightbox-empty') { empty_label }
             end
           end
           comment { 'sidebar' }
@@ -62,6 +62,12 @@ module Components
         def older_neighbor
           Comfy::Run.where(discarded_at: nil).where.not(status: 'failed')
             .where(id: ...@run.id).maximum(:id)&.to_s
+        end
+
+        # A failed run's stage says so — the sidebar's Reason row carries
+        # the why; the placeholder names the state, not a wait.
+        def empty_label
+          @run.failed? ? 'The run failed — no output' : 'No output yet'
         end
 
         # The first final output that actually carries its image at full

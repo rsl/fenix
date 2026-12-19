@@ -58,14 +58,14 @@ module Comfy
       # record — the record always knows what it used — unless the
       # caller pins one. Enqueue rides the create commit: the web
       # process only enqueues, the jobs process dispatches.
-      def self.submit!(idea:, seed: nil, params: ParametersCoder.default, expander_class: nil, expander_depth: nil)
+      def self.submit!(idea:, seed: nil, params: ParametersCoder.default, expander: nil, depth: nil)
         seed ||= generate_seed
         new(
           base_prompt: idea,
           params: params,
           seed: seed,
-          expander_class: expander_class,
-          expander_depth: expander_depth,
+          expander_class: expander,
+          expander_depth: depth,
         ).tap { |run| run.save!(context: :submit) }
       end
 
@@ -156,8 +156,13 @@ module Comfy
       end
 
       def self.form_error_messages(record)
-        messages = record.errors.attribute_names.index_with { |attribute| record.errors[attribute].to_sentence }
-        messages.transform_keys { |attribute| FORM_KEY_FOR_ATTRIBUTE.fetch(attribute, attribute) }.symbolize_keys
+        messages = record.errors.attribute_names.index_with do |attribute|
+          record.errors[attribute].to_sentence
+        end
+        renamed = messages.transform_keys do |attribute|
+          FORM_KEY_FOR_ATTRIBUTE.fetch(attribute, attribute)
+        end
+        renamed.symbolize_keys
       end
 
       def self.generate_seed

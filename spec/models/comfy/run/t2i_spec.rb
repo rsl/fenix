@@ -108,7 +108,7 @@ RSpec.describe Comfy::Run::T2I do
         width: 832, height: 1216, cfg: 3.5,
         steps: 24, sampler_name: 'euler', scheduler_name: 'karras', shift: 2.5,
       )
-      run = described_class.submit!(idea: 'a lighthouse in fog', params: params, expander_class: 'natural_language', expander_depth: 'lean')
+      run = described_class.submit!(idea: 'a lighthouse in fog', params: params, expander: 'natural_language', depth: 'lean')
 
       expect(run.params).to eq(params)
       expect(run.expander_class).to eq('natural_language')

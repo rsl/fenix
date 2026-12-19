@@ -89,9 +89,12 @@ module Comfy
           return raw if raw.in?([true, false])
 
           case raw.to_s
-          when 'true', 'on' then true
-          when 'false', 'off', '' then false
-          else raise ArgumentError, "not a stage flag: #{ raw.inspect }"
+          when 'true', 'on'
+            true
+          when 'false', 'off', ''
+            false
+          else
+            raise ArgumentError, "not a stage flag: #{ raw.inspect }"
           end
         end
 

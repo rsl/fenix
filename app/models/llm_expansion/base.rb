@@ -35,9 +35,12 @@ module LLMExpansion
     # the method runs on the subclass).
     def self.prompt_constant_for(depth)
       case depth
-      when 'lean' then const_get(:LEAN_PROMPT)
-      when 'robust' then const_get(:ROBUST_PROMPT)
-      else raise LLMExpansion::Failed, "unknown expansion depth #{ depth.inspect }"
+      when 'lean'
+        const_get(:LEAN_PROMPT)
+      when 'robust'
+        const_get(:ROBUST_PROMPT)
+      else
+        raise LLMExpansion::Failed, "unknown expansion depth #{ depth.inspect }"
       end
     end
 
@@ -89,10 +92,12 @@ module LLMExpansion
 
     # The status vocabulary: 2xx passes through, transient statuses are
     # retryable, credentials rejections and anything else are permanent.
+    # rubocop:disable-next Metrics/MethodLength -- the status vocabulary arms are the contract.
     def self.interpret(response)
       code = response.code.to_i
       case code
-      when 200..299 then response
+      when 200..299
+        response
       when *LLMExpansion::TRANSIENT_STATUSES
         raise LLMExpansion::TransientError, "the expansion endpoint answered #{ code }"
       when 401, 403

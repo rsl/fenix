@@ -35,13 +35,19 @@ module Components
 
       def knob_classes = @knob.half ? 'kit-knob kit-knob-half' : 'kit-knob'
 
+      # rubocop:disable-next Metrics/MethodLength -- one arm per knob kind; the vocabulary is the method's size.
       def render_control
         case @knob.kind
-        when :text then render_text
-        when :number then render_number
-        when :select then render_select
-        when :seed then render_seed
-        else raise ArgumentError, "unknown knob kind: #{ @knob.kind.inspect }"
+        when :text
+          render_text
+        when :number
+          render_number
+        when :select
+          render_select
+        when :seed
+          render_seed
+        else
+          raise ArgumentError, "unknown knob kind: #{ @knob.kind.inspect }"
         end
       end
 

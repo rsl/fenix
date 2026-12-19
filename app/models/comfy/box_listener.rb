@@ -29,6 +29,10 @@ module Comfy
     # How often the hold loop re-reads the rendering run from the record —
     # idle loops must not query Postgres twice a second forever.
     RENDER_POLL_INTERVAL = 5
+    # Preview frames ride one per half-second: Solid Cable polls Postgres,
+    # so every broadcast is a row; the gap keeps the stream live without
+    # flooding it.
+    PREVIEW_GAP = 0.5
     # The relay's identity on the box. ComfyUI sends execution events only
     # to the submitting client — status alone broadcasts to all — so the
     # run's job must submit under THIS id for the relay to see anything.
@@ -160,12 +164,8 @@ module Comfy
 
     # The preview relay: decode the frame, attribute it to the rendering
     # run (the gate's one render), and broadcast the pixels as a data URL
-    # on the run's own stream. Throttled — Solid Cable polls Postgres, so
-    # every frame is a row; a half-second gap keeps the stream live
-    # without flooding it. Best-effort: a failed frame is dropped
-    # decoration, never a run error.
-    PREVIEW_GAP = 0.5
-
+    # on the run's own stream. Throttled by PREVIEW_GAP. Best-effort: a
+    # failed frame is dropped decoration, never a run error.
     # :reek:NilCheck -- nil is the real state: a find_by miss means no run
     # is rendering, and there is nothing to paint.
     def self.relay_preview(frame)
@@ -201,8 +201,10 @@ module Comfy
       return if frame.bytesize < 8
 
       mime = case frame.byteslice(4, 4).unpack1('N')
-      when 1 then 'image/jpeg'
-      when 2 then 'image/png'
+      when 1
+        'image/jpeg'
+      when 2
+        'image/png'
       end
       return if mime.nil?
 

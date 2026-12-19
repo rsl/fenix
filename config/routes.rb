@@ -5,10 +5,8 @@ Rails.application.routes.draw do
   # Runs live under their mode's namespace — one collection (the rail's
   # reload target, and the form's POST/PATCH verbs beside it), one member,
   # the embed as a format of the member, not a second route. The bare /t2i
-  # is the mode's compose view (t2i/runs#new); the root redirects — the
-  # mode name is the address, not "/".
+  # is the mode's compose view (t2i/runs#new).
   get "t2i" => "t2i/runs#new", as: :t2i
-  root to: redirect("/t2i")
 
   namespace :t2i do
     get "runs" => "runs#index", as: "runs"
@@ -21,4 +19,7 @@ Rails.application.routes.draw do
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   get "up" => "rails/health#show", as: :rails_health_check
+
+  # The root redirects — the mode name is the address, not "/".
+  root to: redirect("/t2i")
 end

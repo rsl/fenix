@@ -7,8 +7,8 @@
 # ComfyLoraLibrary, proven against this same box's plugin.
 module Comfy
   class LoraLibrary
-    CACHE_KEY = 'fenix/lm-library/2'
-    LAST_GOOD_KEY = 'fenix/lm-library/last-good'
+    CACHE_KEY = 'fenix/lora_manager/library/2'
+    LAST_GOOD_KEY = 'fenix/lora_manager/library/last-good'
     CACHE_TTL = 15.minutes
     PAGE_GUARD = 50
 
@@ -72,18 +72,28 @@ module Comfy
     private
 
     # Pages through the box's listing — up to PAGE_GUARD calls, stopping
-    # on a blank page (past-the-end) or when the reported total is hit.
+    # on a blank page, a page with no new names (a shape that ignores
+    # `page` repeats its list; the seen set stops the walk), or when the
+    # reported total is hit.
+    # :reek:TooManyStatements — one walk: page, dedupe, stop; splitting it
+    # hides the loop contract.
     def collect_pages
       items = []
+      seen = {}
       1.upto(PAGE_GUARD) do |page|
         body = @client.lm_loras_page(page)
-        page_items = page_items(body)
-        break if page_items.empty?
+        fresh = fresh_items(body, seen)
+        break if fresh.empty?
 
-        items.concat(page_items)
+        items.concat(fresh)
         break if last_page?(body, items.size)
       end
       items
+    end
+
+    # The page's unseen items, recording their names as seen.
+    def fresh_items(body, seen)
+      page_items(body).reject { |item| seen[item[:name]] }.each { |item| seen[item[:name]] = true }
     end
 
     def page_items(body)
@@ -93,10 +103,13 @@ module Comfy
       items.map { |item| normalize_item(item) }.compact
     end
 
-    # :reek:NilCheck — nil is a real state here — the check is the domain logic
+    # :reek:NilCheck — nil is a real state here — an unreported total means
+    # the walk ends on a blank page or a repeat; the check is the domain logic
     def last_page?(body, item_count)
       total = total_of(body)
-      total.nil? || item_count >= total
+      return false if total.nil?
+
+      item_count >= total
     end
 
     def items_from(body)

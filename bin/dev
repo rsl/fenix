@@ -4,6 +4,8 @@
 # Background daemon: bin/dev start|stop|restart|status|logs — detached
 # processes (web + GoodJob worker + Tailwind watcher) logging to
 # log/dev-server.log with pids in tmp/pids/{devd,jobsd,tailwind}.pid.
+# Stray-worker sweeps stay scoped to this project's cwd; `restart
+# --force` (and `start --force`) kills every bin/good_job on the machine.
 
 require 'socket'
 
@@ -91,18 +93,29 @@ def sweep_stray_watchers
   end
 end
 
-def sweep_stray_workers
+def sweep_stray_workers(force: false)
   # GoodJob workers from unmanaged pasts (a pidfile rename, a crashed
   # daemon) claim queues too — a stray claiming `*` steals from BOTH
-  # queues. Sweep fenix workers before spawning ours.
+  # queues. Sweep fenix's own workers before spawning ours: only
+  # processes whose cwd is this project are fenix's — other projects'
+  # workers run the same `bin/good_job` command line and are left alone.
+  # force drops the cwd scoping and kills every bin/good_job on the
+  # machine (restart --force).
   list = `ps ax -o pid=,command= | grep 'bin/good_job' | grep -v grep`
   managed = PROCESSES.values.filter_map { |file| pid(file) }.to_h { |worker| [worker, true] }
   list.each_line do |line|
     stray = line.strip.split(/\s+/).first.to_i
     next if stray.zero? || managed[stray]
+    next unless force || own_worker?(stray)
 
     kill_group_first(stray)
   end
+end
+
+# A worker's cwd names the project it serves — the lsof field output
+# carries the path on the `n` line of its cwd descriptor.
+def own_worker?(worker_pid)
+  `lsof -a -p #{ worker_pid } -d cwd -Fn`.each_line.any? { |entry| entry.strip == "n#{ File.realpath(Dir.pwd) }" }
 end
 
 def kill_squatter(holder)
@@ -189,7 +202,7 @@ def report_failure
   exit 1
 end
 
-def start_server
+def start_server(force: false)
   # ANY managed process alive means the daemon is up (or half-up from a
   # failed start) — restart handles that, start refuses.
   alive = PROCESSES.detect { |_, file| running?(file) }
@@ -197,7 +210,7 @@ def start_server
 
   sweep_port_squatters
   sweep_stray_watchers
-  sweep_stray_workers
+  sweep_stray_workers(force: force)
   sweep_stale_server_pid
 
   File.write(PORTFILE, start_port)
@@ -250,12 +263,12 @@ end
 
 case ARGV.first
 when 'start'
-  start_server
+  start_server(force: ARGV.include?('--force'))
 when 'stop'
   stop_server
 when 'restart'
   stop_server if PROCESSES.values.any? { |file| running?(file) }
-  start_server
+  start_server(force: ARGV.include?('--force'))
 when 'status'
   if running?(PIDFILE)
     state = port_open? ? 'answering' : 'booting'

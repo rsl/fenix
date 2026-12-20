@@ -7,7 +7,7 @@
 # ComfyLoraLibrary, proven against this same box's plugin.
 module Comfy
   class LoraLibrary
-    CACHE_KEY = 'fenix/lora_manager/library/2'
+    CACHE_KEY = 'fenix/lora_manager/library/4'
     LAST_GOOD_KEY = 'fenix/lora_manager/library/last-good'
     CACHE_TTL = 15.minutes
     PAGE_GUARD = 50
@@ -22,9 +22,12 @@ module Comfy
 
       # The library nests by family subfolder (krea 2/style, krea
       # 2/character) — the model's scope is the root prefix, not equality.
-      (library(client) || []).select do |item|
+      # Display names are cleaned per model — the training marker is the
+      # model definition's fact, not the shared library's.
+      scoped = (library(client) || []).select do |item|
         item[:folder] == root || item[:folder].start_with?("#{ root }/")
       end
+      scoped.map { |item| with_display(item, model) }
     end
 
     # The two views the form's LoRAs fold consumes, in one call — the
@@ -52,6 +55,39 @@ module Comfy
       end
     end
 
+    # The declared civitai name when it's a real name (not echoing the
+    # file name, not carrying the model's training marker), the
+    # file-name-derived human name otherwise — the LM echoes raw file
+    # names for self-trained files (chimera's cleanup, ported). Display
+    # is cleaned per model: the marker rule is the model definition's.
+    def self.with_display(item, model)
+      item.merge(display: display_for(item, model))
+    end
+    private_class_method :with_display
+
+    def self.display_for(item, model)
+      declared = item[:display]
+      file = File.basename(item[:name])
+      marker = model.lora_training_marker
+      return derive_display(file, marker) if echo_name?(declared, file, marker)
+
+      declared.presence || derive_display(file, marker)
+    end
+    private_class_method :display_for
+
+    def self.echo_name?(display, file, marker)
+      stem = file.sub(/\.[a-z0-9]+\z/i, '')
+      [file, stem].include?(display) || (marker && display.match?(/#{ Regexp.escape(marker) }/i))
+    end
+    private_class_method :echo_name?
+
+    def self.derive_display(file, marker)
+      stem = file.sub(/\.[a-z0-9]+\z/i, '')
+      stem = stem.sub(/#{ Regexp.escape(marker) }.*$/i, '') if marker
+      stem.tr('_-', ' ').split.map(&:capitalize).join(' ')
+    end
+    private_class_method :derive_display
+
     def initialize(client)
       @client = client
     end
@@ -59,8 +95,12 @@ module Comfy
     # One normalized hash per LoRA: name (folder/file WITH extension —
     # the LoraLoader widget value the box validates against its lora
     # list, verified live 2026-12-13: the box's list carries .safetensors
-    # while the Lora Manager listing is bare), display (the human name),
-    # folder, words (civitai trainedWords). Returns nil when the box is
+    # while the Lora Manager listing is bare), display (the declared
+    # model_name — cleaned per model in for_model), folder, words
+    # (civitai trainedWords), version (civitai
+    # release name, nil for self-trained files), favorite (the Lora
+    # Manager's star flag), preview_path (the box-relative preview URL,
+    # nil without a preview file). Returns nil when the box is
     # unreachable — callers decide the degradation, and the last-good key
     # keeps the old copy.
     def fetch_library
@@ -132,8 +172,19 @@ module Comfy
         name: name,
         display: item['model_name'].to_s,
         folder: item['folder'].to_s.sub(%r{/+\z}, ''),
-        words: Array(item.dig('civitai', 'trainedWords')).map(&:to_s).compact_blank,
+        words: trained_words(item),
+        version: version_of(item),
+        favorite: item['favorite'].present?,
+        preview_path: item['preview_url'].presence,
       }
+    end
+
+    def trained_words(item)
+      Array(item.dig('civitai', 'trainedWords')).map(&:to_s).compact_blank
+    end
+
+    def version_of(item)
+      item.dig('civitai', 'name').to_s.presence
     end
 
     def normalize_name(item)

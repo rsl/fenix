@@ -31,6 +31,14 @@ module Comfy
       root ? @lora_folder_root = root : @lora_folder_root
     end
 
+    # The training-run filename marker this model's self-trained LoRAs
+    # carry — stripped from the derived display name, and a declared
+    # civitai name echoing it falls back to the derived name. Unset means
+    # no marker to strip.
+    def self.lora_training_marker(marker=nil)
+      marker ? @lora_training_marker = marker : @lora_training_marker
+    end
+
     def self.loader_component = @loader
     def self.preset_values = @preset || {}
 

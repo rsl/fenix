@@ -8,7 +8,7 @@ module Components
       # run: today that's the lightbox sidebar. Group names are fenix's
       # own (Identity / Sampler / Mix / Timing); the sidebar's group tier
       # renders them as faint caps labels with dividers between groups
-      # only (design/lightbox.md's anatomy, from chimera's).
+      # only.
       module Facts
         TIME_ZONE = 'Eastern Time (US & Canada)'
 
@@ -21,6 +21,12 @@ module Components
             groups << { name: nil, entries: [reason] }
           end
           groups
+        end
+
+        # A select knob's display label — the spec's own lookup, so the
+        # read side renders exactly what the form renders.
+        def option_label(key, value)
+          Comfy::FormSpec::T2I.find(key).label_for(value)
         end
 
         def base_groups(run)
@@ -36,6 +42,7 @@ module Components
           [
             { label: 'Model', value: run.model.tr('_', ' ').capitalize },
             { label: 'Idea', value: run.base_prompt },
+            { label: 'Expanded', value: run.expanded_prompt.presence || 'none' },
             { label: 'Seed', value: run.seed },
             { label: 'Expander', value: run.expander_class ? run.expander_class.tr('_', ' ') : 'none' },
           ]
@@ -46,8 +53,8 @@ module Components
           [
             { label: 'Dimensions', value: dimensions(run) },
             { label: 'Steps', value: params.steps },
-            { label: 'Sampler', value: params.sampler_name.tr('_', ' ').capitalize },
-            { label: 'Scheduler', value: params.scheduler_name.tr('_', ' ').capitalize },
+            { label: 'Sampler', value: option_label(:sampler, params.sampler_name) },
+            { label: 'Scheduler', value: option_label(:scheduler, params.scheduler_name) },
             { label: 'Shift', value: params.shift },
             { label: 'CFG', value: params.cfg },
           ]

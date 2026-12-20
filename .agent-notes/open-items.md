@@ -11,7 +11,6 @@ Chimera's output rail carries furniture fenix never built — punted, not reject
 
 - Clear Queued / Cleanup Failed header counts — waits on delete/cleanup verbs (same dependency as footer chips; chimera ref `runs/_clear_queued.html.erb`, `runs/_clear_failed.html.erb`).
 - Delete gestures on done/failed cells (swipe + hover ✕) — waits on the same verbs (chimera ref `runs/_strip_item.html.erb`, swipe-delete controller).
-- Caption line with copy-chip (90-char clamp, full prompt to clipboard) — a genuine either/or vs fenix's truncate-into-label; lean chimera's way when reintroduced (chimera ref `runs/_strip_item.html.erb`).
 - Mode chip with CSS-context visibility — waits on a second mode (chimera ref `runs/_strip_item.html.erb`, `[data-show-mode]`).
 - History page reusing the strip cells + trash/restore view — waits on the history surface (deferred triage; chimera ref `runs/_history_cells.html.erb`, `runs/restore.turbo_stream.erb`).
 - `data-resume-refresh` wake refetch on the rail frame — waits on the wake-refetch problem existing here (chimera ref `runs/_recent_strip_frame.html.erb`).
@@ -42,10 +41,20 @@ Signed off from the whole-branch review; every chunk verdict was needs-changes. 
 - `/Users/rsl/dev/fenix/lib/tasks/comfy_bindings.rake:15` — `Comfy::Node.descendants` without eager loading reports a clean drift file in development — fix: eager-load before collecting descendants.
 - `/Users/rsl/dev/fenix/spec/components/pages/runs/rail_spec.rb:26-35` — the expanding/rendering priority assertions can't fail (the promoted run is also the oldest) — fix: promote a newer run so only priority selects it.
 
+## Review findings (2026-12-20, uncommitted work on rsl-domain-core)
+
+Uncommitted-work review; every chunk verdict was needs-changes (fix outcomes in the working tree, scratch ledger `tmp/review-findings.md`). One defer:
+
+- `/Users/rsl/dev/fenix/app/models/comfy/lora_library.rb:175` — `favorite` (the Lora Manager star flag) added to normalized library items with no consumer reading it — defer: add back when a surface sorts or marks favorites.
+
+Re-review after the fixes landed: chunks 1, 3, 4 ship it; chunks 2 and 5 were needs-changes on comment/doc drift only — fixed in the working tree (fix outcomes, same ledger):
+
+- `/Users/rsl/dev/fenix/app/models/comfy/lora_library.rb:97` — `normalize_item`'s comment calls `display` the cleaned human name; it stores the raw `model_name`, cleaned per model in `for_model` — fix: comment matches the raw display.
+- `/Users/rsl/dev/fenix/.agent-notes/design/kit-binding.md:20` — the labels law ("a spec never stores presentation strings") contradicts the `Select` `labels:` map — fix: amend the law.
+- `/Users/rsl/dev/fenix/.agent-notes/design/kit-binding.md:57,61` — the LoraList/LoraPicker contract still describes the all-cell snapshot and `{ name }` detail — fix: active-only mix, off-cell restore, `restore` detail.
+
 ## Parked (from earlier sessions)
 
-- LoRA picker rebuild — server-rendered Phlex fragment, one stroke with its row-overflow bug.
-- Live lightbox/preview signals — designed 2026-12-13: relay broadcasts `{run_id:, preview: data-url}`, lightbox re-fetches the fragment on change (chimera refs `comfy_preview_watcher.rb`, `runs/_card.html.erb`).
 - Footer chips — when run actions exist.
 - Stranded-run mechanic — a worker restart mid-await holds the gate forever.
 - Workspace outputs region — subsumed in part by the active-slot port now under way.

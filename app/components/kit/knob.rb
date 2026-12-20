@@ -73,7 +73,7 @@ module Components
       def render_select
         select(name: @name, id: field_id, class: 'kit-select') do
           @knob.options.each do |option|
-            option(value: option.to_s, selected: option.to_s == resolved_value.to_s) { self.class.humanize(option) }
+            option(value: option.to_s, selected: option.to_s == resolved_value.to_s) { @knob.label_for(option) }
           end
         end
       end

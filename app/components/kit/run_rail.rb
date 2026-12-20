@@ -21,48 +21,76 @@ module Components
       end
 
       def view_template
-        # Phlex's tag, not the TagBuilder this cop points at — the kit
-        # renders bare (specs, no view context) and the builder needs one.
-        # rubocop:disable-next Rails/ContentTag -- Phlex tag, not TagBuilder
+        # The wrapper owns the refreshing state — the status line and the
+        # frame survive a frame reload (the reload replaces only the
+        # frame's contents); the controller toggles is-refreshing on the
+        # wrapper while a reload is in flight.
+        div(class: 'kit-run-rail-region', data: { controller: 'kit--run-rail' }) do
+          span(class: 'kit-run-rail-refreshing') { 'refreshing…' }
+          frame
+        end
+      end
+
+      private
+
+      # Phlex's tag, not the TagBuilder this cop points at — the kit
+      # renders bare (specs, no view context) and the builder needs one.
+      # rubocop:disable-next Rails/ContentTag -- Phlex tag, not TagBuilder
+      def frame
         tag(
           :'turbo-frame',
           id: 'run-rail',
           src: @url,
           class: 'kit-run-rail',
-          data: { controller: 'kit--run-rail' },
+          data: { kit__run_rail_target: 'frame' },
         ) do
           render @notice if @notice
           render @slot if @slot
-          if @entries.empty?
-            p(class: 'kit-run-rail-empty') { 'No runs yet' }
-          else
-            div(class: 'kit-run-rail-grid') { @entries.each { |entry| tile(entry) } }
-          end
+          entries_or_empty
         end
       end
 
-      private
+      def entries_or_empty
+        if @entries.empty?
+          p(class: 'kit-run-rail-empty') { 'No runs yet' }
+        else
+          div(class: 'kit-run-rail-grid') { @entries.each { |entry| tile(entry) } }
+        end
+      end
 
       # The strip: chimera's two-column square tiles — the thumbnail is
       # the row, prominence first. Four faces: done shows the image with
       # the run id in its corner — the queue's order verifiable by eye;
       # running fills the square with a CSS hold-flicker behind the
       # status; queued and failed render dashed quiet. The caption line
-      # carries the idea and the elapsed time.
+      # carries the run's prompt at 90 chars over two clamped lines, the
+      # elapsed time, and the hover-revealed copy chip that hands the full
+      # prompt to the clipboard.
       def tile(entry)
+        div(class: "kit-run-tile kit-run-tile-#{ entry[:face] }") do
+          tile_link(entry)
+          tile_caption(entry)
+        end
+      end
+
+      # A link inside a turbo-frame navigates the frame; with JS the
+      # lightbox controller capture-intercepts and opens the dialog
+      # instead — the href stays as the no-JS fallback.
+      def tile_link(entry)
         a(
-          class: "kit-run-tile kit-run-tile-#{ entry[:face] }",
+          class: 'kit-run-tile-link',
           href: entry[:href],
-          # A link inside a turbo-frame navigates the frame; with JS the
-          # lightbox controller capture-intercepts and opens the dialog
-          # instead — the href stays as the no-JS fallback.
-          data: { kit__run_rail_target: 'row', turbo_frame: '_top', lightbox_url: entry[:lightbox_url] },
-        ) do
-          media(entry)
-          span(class: 'kit-run-tile-caption') do
-            span(class: 'kit-run-tile-label') { entry[:label] }
-            span(class: 'kit-run-tile-duration') { entry[:duration] }
-          end
+          aria: { label: entry[:prompt] },
+          data: { turbo_frame: '_top', lightbox_url: entry[:lightbox_url] },
+        ) { media(entry) }
+      end
+
+      def tile_caption(entry)
+        prompt = entry[:prompt]
+        div(class: 'kit-run-tile-caption') do
+          p(class: 'kit-run-tile-prompt') { prompt.truncate(90) }
+          span(class: 'kit-run-tile-duration') { entry[:duration] }
+          render CopyChip.new(text: prompt) if prompt.present?
         end
       end
 

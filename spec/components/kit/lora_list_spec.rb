@@ -41,11 +41,11 @@ RSpec.describe Components::Kit::LoraList do
     expect(cell.at('.kit-lora-cell-remove')).to be_present
   end
 
-  it 'offers the add affordance over the library options' do
-    add = fragment.at('.kit-lora-add')
+  it 'offers the picker trigger over the library options' do
+    picker = fragment.at('.kit-lora-picker')
 
-    expect(add.css('option').map(&:text)).to eq(%w[Skeel He\ Who\ Burns])
-    expect(add.at('.kit-lora-add-button')).to be_present
+    expect(picker.at('.kit-lora-picker-trigger').text).to eq('Add LoRAs')
+    expect(picker.at('dialog.kit-lora-picker-dialog')).to be_present
   end
 
   it 'renders trigger chips for the active entries trained words, on-phrases checked' do
@@ -57,10 +57,10 @@ RSpec.describe Components::Kit::LoraList do
     expect(chips.first.at('input')['name']).to eq('triggers[]')
   end
 
-  it 'renders the add affordance away when the library is unreachable' do
+  it 'renders the picker away when the library is unreachable' do
     bare = Nokogiri::HTML.fragment(described_class.new(entries: [], options: [], words: {}).call)
 
-    expect(bare.at('.kit-lora-add')).to be_nil
+    expect(bare.at('.kit-lora-picker')).to be_nil
     expect(bare.at('.kit-lora-rows')).to be_present
   end
 end

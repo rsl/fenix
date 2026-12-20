@@ -15,6 +15,8 @@ Rails.application.routes.draw do
     post "runs/reset" => "runs#reset"
     post "runs/resume" => "runs#resume"
     get "runs/:id" => "runs#show", as: :run
+    get "loras/picker" => "loras#picker", as: :loras_picker
+    get "loras/preview" => "loras#preview", as: :loras_preview
   end
 
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.

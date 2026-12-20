@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
+import { createConsumer } from '@rails/actioncable'
 
 // The lightbox's live path: any element carrying data-lightbox-url opens
 // the dialog — the capture-phase listener runs before Turbo's link
@@ -18,8 +19,17 @@ import { Controller } from '@hotwired/stimulus'
 // /t2i; popstate syncs the dialog with whatever address the history
 // lands on. A cold load of a run's address opens the same view the rail
 // opens. replaceState only — the URL is the address, never client truth.
+//
+// The open pane also listens on the run's own stream: a stage fact
+// re-fetches the fragment and swaps the stage and sidebar in place —
+// no history, no modal re-open — while preview frames stay the active
+// slot's decoration. A sidebar text selection is restored across the
+// swap. One consumer, created lazily, follows the run being viewed.
 export default class extends Controller {
   connect() {
+    this.subscription = null
+    this.consumer = null
+    this.refreshPending = null
     this.onCaptureClick = (event) => {
       const trigger = event.target.closest('[data-lightbox-url]')
       if (!trigger) return
@@ -32,6 +42,8 @@ export default class extends Controller {
     }
     this.onDialogClose = () => {
       this.currentRunId = undefined
+      this.unsubscribeFromRun()
+      this.clearRefreshPending()
       // The run entry stays in history (back from the workspace re-opens
       // the view via popstate); the closed state gets the workspace
       // address without adding an entry.
@@ -93,6 +105,10 @@ export default class extends Controller {
     this.element.removeEventListener('close', this.onDialogClose)
     this.element.removeEventListener('pointerdown', this.onPointerDown)
     this.element.removeEventListener('pointerup', this.onPointerUp)
+    this.unsubscribeFromRun()
+    this.clearRefreshPending()
+    this.consumer?.disconnect()
+    this.consumer = null
   }
 
   async open(url, { push: push = true } = {}) {
@@ -138,6 +154,7 @@ export default class extends Controller {
     // history. An unparseable url never pushes /t2i/runs/undefined; the
     // workspace address stands in (a failed replace, not a broken entry).
     if (this.currentRunId) {
+      this.subscribeToRun(this.currentRunId)
       const address = `/t2i/runs/${ this.currentRunId }`
       if (push) {
         window.history.pushState({}, '', address)
@@ -151,6 +168,124 @@ export default class extends Controller {
     // inside the dialog needs standing focus; drop it on open too.
     this.blurTapped()
     this.updateNav()
+  }
+
+  // One consumer, created lazily; the subscription follows the run being
+  // viewed — stepping or opening swaps it, closing drops it.
+  subscribeToRun(runId) {
+    this.unsubscribeFromRun()
+    if (!runId) return
+
+    this.consumer ||= createConsumer()
+    this.subscription = this.consumer.subscriptions.create(
+      { channel: 'RunChannel', run_id: Number(runId) },
+      { received: (payload) => this.received(payload) },
+    )
+  }
+
+  unsubscribeFromRun() {
+    this.subscription?.unsubscribe()
+    this.subscription = null
+  }
+
+  // Preview frames ride the same stream as stage facts — they are the
+  // active slot's decoration, not this pane's business. A stage fact
+  // refreshes the open pane from the record, coalesced.
+  received(payload) {
+    if (payload.preview) return
+    if (!payload.stage) return
+    this.queueRefresh()
+  }
+
+  queueRefresh() {
+    if (this.refreshPending) return
+    this.refreshPending = setTimeout(() => {
+      this.refreshPending = null
+      this.refresh()
+    }, 200)
+  }
+
+  clearRefreshPending() {
+    if (this.refreshPending) clearTimeout(this.refreshPending)
+    this.refreshPending = null
+  }
+
+  // The live refresh swaps the panes in place — no history push, no
+  // showModal — and restores a sidebar text selection across the swap.
+  // The run id captured at fetch start drops a result that raced a step
+  // or close.
+  async refresh() {
+    const runId = this.currentRunId
+    if (!runId) return
+
+    let response
+    try {
+      response = await fetch(this.fragmentUrl(runId), { headers: { accept: 'text/html' } })
+    } catch {
+      return
+    }
+    if (!response.ok) return
+    const [stage, sidebar] = await this.split(response)
+    if (this.currentRunId !== runId) return
+
+    const selection = window.getSelection()
+    const saved = this.sidebarSelection(selection)
+    this.stageTarget.innerHTML = stage
+    this.sidebarTarget.innerHTML = sidebar
+    if (saved) this.restoreSidebarSelection(selection, saved)
+    this.retryStageImage()
+    this.updateNav()
+  }
+
+  // The sidebar selection as character offsets into the sidebar's text,
+  // or null when there is no selection inside the sidebar to restore.
+  sidebarSelection(selection) {
+    if (!selection || selection.rangeCount === 0 || selection.isCollapsed) return null
+    const range = selection.getRangeAt(0)
+    if (!this.sidebarTarget.contains(range.startContainer)) return null
+    if (!this.sidebarTarget.contains(range.endContainer)) return null
+
+    return {
+      start: this.sidebarTextOffset(range.startContainer, range.startOffset),
+      end: this.sidebarTextOffset(range.endContainer, range.endOffset),
+    }
+  }
+
+  sidebarTextOffset(node, offset) {
+    const range = document.createRange()
+    range.setStart(this.sidebarTarget, 0)
+    range.setEnd(node, offset)
+    return range.toString().length
+  }
+
+  restoreSidebarSelection(selection, { start, end }) {
+    const length = this.sidebarTarget.textContent.length
+    if (start > length || end > length) return
+
+    const startPoint = this.sidebarTextPoint(start)
+    const endPoint = this.sidebarTextPoint(end)
+    if (!startPoint || !endPoint) return
+
+    const range = document.createRange()
+    range.setStart(startPoint.node, startPoint.offset)
+    range.setEnd(endPoint.node, endPoint.offset)
+    selection.removeAllRanges()
+    selection.addRange(range)
+  }
+
+  // The text-node point at a character offset within the sidebar's text.
+  sidebarTextPoint(target) {
+    const walker = document.createTreeWalker(this.sidebarTarget, NodeFilter.SHOW_TEXT)
+    let remaining = target
+    let node = walker.nextNode()
+    let last = null
+    while (node) {
+      last = node
+      if (remaining <= node.textContent.length) return { node, offset: remaining }
+      remaining -= node.textContent.length
+      node = walker.nextNode()
+    }
+    return last ? { node: last, offset: last.textContent.length } : null
   }
 
   // A dropped fetch of the multi-MB PNG (tailnet blips — RSL's "random

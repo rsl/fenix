@@ -2,13 +2,14 @@
 
 module Components
   module Kit
-    # The loose-LoRA list: one LoraChipCell per entry in run order, an
-    # add affordance over the model's library options, and the trigger
+    # The loose-LoRA list: one LoraChipCell per entry in run order, the
+    # picker modal that adds from the model's library, and the trigger
     # chips — every trained phrase of the ACTIVE loras, all off by
     # default (chimera's rule); toggled phrases post as triggers[].
-    # The Stimulus controller (kit--lora-list) owns adding cells, the
-    # confirm-gated removal, and syncing the trigger chips when the
-    # active set changes; the meter behavior lives on the cell.
+    # The Stimulus controller (kit--lora-list) owns adding and removing
+    # cells (driven by the picker's add/remove events), the confirm-gated
+    # removal on cells, and syncing the trigger chips when the active set
+    # changes; the meter behavior lives on the cell.
     class LoraList < Base
       def initialize(entries:, options:, words:, on_phrases: [], errors: [])
         super()
@@ -53,22 +54,7 @@ module Components
       def render_add
         return if @options.empty?
 
-        div(class: 'kit-lora-add') do
-          select(
-            class: 'kit-lora-add-select',
-            aria: { label: 'LoRA to add' },
-            data: { kit__lora_list_target: 'addSelect' },
-          ) do
-            @options.each do |option|
-              option(value: option[:name]) { option[:display] }
-            end
-          end
-          button(
-            type: 'button',
-            class: 'kit-lora-add-button',
-            data: { action: 'click->kit--lora-list#add' },
-          ) { 'Add' }
-        end
+        render LoraPicker.new
       end
 
       # The trigger chips: phrases offered by the currently-active

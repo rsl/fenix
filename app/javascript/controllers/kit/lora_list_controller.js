@@ -1,19 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
 
-// The loose-LoRA list's behavior: adding a cell from the library select,
-// and re-syncing the trigger chips whenever the set of active entries
-// changes — by toggle, by add, or by a cell's gated removal. The markup
-// and field names are LoraList/LoraChipCell's; the trigger block is
-// rebuilt from the words value, never hand-edited.
+// The loose-LoRA list's behavior: adding and removing cells from the
+// library picker's add/remove events, and re-syncing the trigger chips
+// whenever the set of active entries changes — by toggle, by add, or by
+// a cell's gated removal. The markup and field names are
+// LoraList/LoraChipCell's; the trigger block is rebuilt from the words
+// value, never hand-edited.
 export default class extends Controller {
-  static targets = ["rows", "addSelect", "triggers"]
+  static targets = ["rows", "triggers"]
 
   static values = { options: Array, words: Object }
 
   connect() {
     // The active checkboxes' change events bubble out of the cells —
     // overhearing them here is the active-set signal. The removed
-    // dispatch is the cell's gated exit.
+    // dispatch is the cell's gated exit; the picker's add/remove
+    // dispatches bubble up from the modal inside this list.
     this.onActiveChange = (event) => {
       if (event.target.matches('input[name$="[active]"]')) this.syncTriggers()
     }
@@ -21,21 +23,59 @@ export default class extends Controller {
       this.syncTriggers()
       this.notifyChanged()
     }
+    this.onPickerAdd = (event) => this.add(event.detail.name)
+    this.onPickerRemove = (event) => this.remove(event.detail.name, event.detail.restore)
     this.element.addEventListener("change", this.onActiveChange)
     this.element.addEventListener("kit--lora-cell:removed", this.onCellRemoved)
+    this.element.addEventListener("kit--lora-picker:add", this.onPickerAdd)
+    this.element.addEventListener("kit--lora-picker:remove", this.onPickerRemove)
   }
 
   disconnect() {
     this.element.removeEventListener("change", this.onActiveChange)
     this.element.removeEventListener("kit--lora-cell:removed", this.onCellRemoved)
+    this.element.removeEventListener("kit--lora-picker:add", this.onPickerAdd)
+    this.element.removeEventListener("kit--lora-picker:remove", this.onPickerRemove)
   }
 
-  add() {
-    const name = this.addSelectTarget.value
+  // A pre-existing cell the picker adds back is turned on in place — the
+  // checkbox's own change event drives the cell toggle, the trigger sync,
+  // and the draft saver's change signal.
+  add(name) {
+    if (!name) return
 
-    if (!name || this.hasCell(name)) return
+    const cell = this.cells().find((candidate) => candidate.getAttribute("data-kit--lora-cell-name-value") === name)
+    if (cell) {
+      const checkbox = cell.querySelector('input[type="checkbox"]')
+      if (checkbox && !checkbox.checked) {
+        checkbox.checked = true
+        checkbox.dispatchEvent(new Event("change", { bubbles: true }))
+      }
+      return
+    }
 
     this.rowsTarget.appendChild(this.cellElement(name))
+    this.syncTriggers()
+    this.notifyChanged()
+  }
+
+  // restore leaves a pre-existing cell off rather than deleting it — the
+  // checkbox's change event drives the cell toggle, trigger sync, and the
+  // draft saver's change signal.
+  remove(name, restore = false) {
+    const cell = this.cells().find((candidate) => candidate.getAttribute("data-kit--lora-cell-name-value") === name)
+    if (!cell) return
+
+    if (restore) {
+      const checkbox = cell.querySelector('input[type="checkbox"]')
+      if (checkbox && checkbox.checked) {
+        checkbox.checked = false
+        checkbox.dispatchEvent(new Event("change", { bubbles: true }))
+      }
+      return
+    }
+
+    cell.remove()
     this.syncTriggers()
     this.notifyChanged()
   }
@@ -118,10 +158,6 @@ export default class extends Controller {
 
   cells() {
     return Array.from(this.rowsTarget.querySelectorAll("[data-kit--lora-cell-name-value]"))
-  }
-
-  hasCell(name) {
-    return this.cells().some((cell) => cell.getAttribute("data-kit--lora-cell-name-value") === name)
   }
 
   // The cell LoraChipCell renders, built with DOM APIs so names and

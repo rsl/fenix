@@ -3,9 +3,10 @@
 module Components
   module Pages
     # The run rail's entries, built once for every surface that shows the
-    # rail: the record mapped to plain data — status to kit tone, the idea
-    # to a short label, the final output to a small variant URL — so the
-    # kit renders structure only. The face is the row's anatomy selector
+    # rail: the record mapped to plain data — status to kit tone, the
+    # run's full prompt text (the caption clamps it, the copy chip hands
+    # it whole), the final output to a small variant URL — so the kit
+    # renders structure only. The face is the row's anatomy selector
     # (chimera's per-status tiles): done keeps its thumbnail, the other
     # faces render their own quiet cell.
     module RunRailEntries
@@ -45,7 +46,7 @@ module Components
           {
             id: run.id,
             face: face_for(run),
-            label: run.base_prompt.truncate(48),
+            prompt: run.expanded_prompt.presence || run.base_prompt,
             status: run.status,
             tone: RunStatusTone.tone_for(run),
             href: "/t2i/runs/#{ run.id }",

@@ -36,9 +36,27 @@ module Comfy
       number :steps, bounds: 1..150, step: 1, default: preset.fetch(:steps), half: true
       select :sampler,
         options: %w[res_multistep euler_ancestral euler er_sde dpmpp_2m dpmpp_2m_sde dpmpp_3m_sde],
+        labels: {
+          res_multistep: 'Res Multistep',
+          euler_ancestral: 'Euler Ancestral',
+          euler: 'Euler',
+          er_sde: 'ER SDE',
+          dpmpp_2m: 'DPM++ 2M',
+          dpmpp_2m_sde: 'DPM++ 2M SDE',
+          dpmpp_3m_sde: 'DPM++ 3M SDE',
+        },
         default: preset.fetch(:sampler_name), half: true
       select :scheduler,
         options: %w[radiance_shift bong_tangent beta normal karras sgm_uniform simple],
+        labels: {
+          radiance_shift: 'Radiance Shift',
+          bong_tangent: 'Bong Tangent',
+          beta: 'Beta',
+          normal: 'Normal',
+          karras: 'Karras',
+          sgm_uniform: 'SGM Uniform',
+          simple: 'Simple',
+        },
         default: preset.fetch(:scheduler_name), half: true
       number :shift, bounds: 0.0..100.0, step: 0.05, default: preset.fetch(:shift), half: true
       number :cfg, bounds: 1.0..8.0, step: 0.05, default: preset.fetch(:cfg)

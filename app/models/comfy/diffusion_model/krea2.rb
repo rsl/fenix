@@ -11,6 +11,10 @@ module Comfy
       # The box's library folder for Krea 2 LoRAs — the picker's scope.
       lora_folder_root 'krea 2'
 
+      # Self-trained Krea 2 LoRAs carry the training-run marker in the
+      # file name; the derived display name strips it.
+      lora_training_marker '-krea-adam'
+
       preset shift: 0.9,
         cfg: 1.0,
         steps: 20,

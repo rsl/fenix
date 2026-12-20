@@ -6,8 +6,8 @@ require 'nokogiri'
 RSpec.describe Components::Kit::RunRail do
   let(:entries) do
     [
-      { id: 7, face: :running, label: 'a red fox in snow, morning light', status: 'rendering', tone: :active, href: '/runs/7', duration: '17:04', thumb: '/thumb/7', lightbox_url: '/runs/7/lightbox' },
-      { id: 6, face: :queued, label: 'a lighthouse in fog', status: 'queued', tone: :neutral, href: '/runs/6', duration: '16:58', thumb: nil, lightbox_url: '/runs/6/lightbox' },
+      { id: 7, face: :running, prompt: 'a red fox in snow, morning light', status: 'rendering', tone: :active, href: '/runs/7', duration: '17:04', thumb: '/thumb/7', lightbox_url: '/runs/7/lightbox' },
+      { id: 6, face: :queued, prompt: 'a lighthouse in fog', status: 'queued', tone: :neutral, href: '/runs/6', duration: '16:58', thumb: nil, lightbox_url: '/runs/6/lightbox' },
     ]
   end
 
@@ -19,9 +19,17 @@ RSpec.describe Components::Kit::RunRail do
     tiles = fragment.css('.kit-run-tile')
 
     expect(tiles.count).to eq(2)
-    expect(tiles.first['href']).to eq('/runs/7')
-    expect(tiles.first.at('.kit-run-tile-label').text).to eq('a red fox in snow, morning light')
+    expect(tiles.first.at('.kit-run-tile-link')['href']).to eq('/runs/7')
+    expect(tiles.first.at('.kit-run-tile-prompt').text).to eq('a red fox in snow, morning light')
     expect(tiles.first.at('.kit-run-tile-duration').text).to eq('17:04')
+  end
+
+  it 'carries the copy chip with the full prompt as its cargo' do
+    tile = fragment.css('.kit-run-tile').first
+    chip = tile.at('.kit-run-tile-caption .kit-copy-chip')
+
+    expect(chip['data-kit--copy-chip-text-value']).to eq('a red fox in snow, morning light')
+    expect(chip['data-controller']).to eq('kit--copy-chip')
   end
 
   it 'marks each tile with its face' do
@@ -40,26 +48,29 @@ RSpec.describe Components::Kit::RunRail do
   end
 
   it 'overlays the run id on the done thumbnail — queue order verifiable by eye' do
-    done = { id: 5, face: :done, label: 'a done run', status: 'done', tone: :done, href: '/runs/5', duration: '16:50', thumb: '/thumb/5', lightbox_url: '/runs/5.lightbox' }
+    done = { id: 5, face: :done, prompt: 'a done run', status: 'done', tone: :done, href: '/runs/5', duration: '16:50', thumb: '/thumb/5', lightbox_url: '/runs/5.lightbox' }
     html = Nokogiri::HTML.fragment(described_class.new(entries: [done], url: '/runs/rail').call)
 
     expect(html.at('.kit-run-tile-row-id').text).to eq('#5')
   end
 
   it 'clicks through to the whole page, not the enclosing frame' do
-    expect(fragment.css('.kit-run-tile').first['data-turbo-frame']).to eq('_top')
+    expect(fragment.at('.kit-run-tile-link')['data-turbo-frame']).to eq('_top')
   end
 
   it 'carries the lightbox url the dialog controller opens on click' do
-    expect(fragment.css('.kit-run-tile').first['data-lightbox-url']).to eq('/runs/7/lightbox')
+    expect(fragment.at('.kit-run-tile-link')['data-lightbox-url']).to eq('/runs/7/lightbox')
   end
 
-  it 'is one self-refreshing frame over the rail url' do
-    frame = fragment.at('turbo-frame')
+  it 'is one self-refreshing frame over the rail url, inside the refreshing wrapper' do
+    region = fragment.at('.kit-run-rail-region')
+    frame = region.at('turbo-frame')
 
+    expect(region['data-controller']).to eq('kit--run-rail')
+    expect(region.at('.kit-run-rail-refreshing').text).to eq('refreshing…')
     expect(frame['id']).to eq('run-rail')
     expect(frame['src']).to eq('/runs/rail')
-    expect(frame['data-controller']).to eq('kit--run-rail')
+    expect(frame['data-kit--run-rail-target']).to eq('frame')
   end
 
   it 'renders the active slot inside the frame when the page pins one' do

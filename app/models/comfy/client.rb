@@ -51,11 +51,21 @@ module Comfy
     # names the file; the mirror writes it under the run's date.
     def self.fetch_image(filename:, subfolder: nil, type: 'output')
       query = URI.encode_www_form({ filename: filename, subfolder: subfolder, type: type }.compact)
-      response = get("/view?#{ query }")
-      raise Error, "the box answered #{ response.code } for /view" unless response.code.to_s.start_with?('2')
+      body_for(get("/view?#{ query }"), '/view')
+    end
+
+    # GET a box-relative preview path from the cached LoRA library — the
+    # browser names a LoRA, never a box path. Returns the raw image bytes.
+    def self.fetch_preview(path)
+      body_for(request(Net::HTTP::Get.new(path)), 'a preview')
+    end
+
+    def self.body_for(response, label)
+      raise Error, "the box answered #{ response.code } for #{ label }" unless success?(response)
 
       response.body
     end
+    private_class_method :body_for
 
     # GET /api/lm/loras/list — one page of the Lora Manager plugin's
     # library (the trigger-words and display-name source). The shape
@@ -91,14 +101,23 @@ module Comfy
     private_class_method :request
 
     def self.parsed(response)
-      unless response.code.to_s.start_with?('2')
-        message = "the box answered #{ response.code }: #{ response.body.to_s[0, 500] }"
-        raise(response.code.to_s.start_with?('5') ? BoxFailure : Error, message)
-      end
-
+      raise_unless_success(response)
       JSON.parse(response.body)
     end
     private_class_method :parsed
+
+    def self.raise_unless_success(response)
+      return if success?(response)
+
+      message = "the box answered #{ response.code }: #{ response.body.to_s[0, 500] }"
+      raise(response.code.to_s.start_with?('5') ? BoxFailure : Error, message)
+    end
+    private_class_method :raise_unless_success
+
+    def self.success?(response)
+      response.code.to_s.start_with?('2')
+    end
+    private_class_method :success?
 
     def self.http
       Net::HTTP.new(uri.host, uri.port).tap do |connection|

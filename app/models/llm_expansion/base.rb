@@ -22,8 +22,16 @@ module LLMExpansion
       OpenSSL::SSL::SSLError,
     ].freeze
 
-    def self.expand(instruction, depth:)
-      body = chat_body(system_prompt_for(depth), instruction)
+    STYLE_HINT = <<~PROMPT
+      Style hint: the image is generated with LoRA trigger phrases — %{phrases}.
+      Infer the style and medium those phrases imply and write the scene in that
+      style instead of assuming photography. Never repeat, quote, or expand on the
+      trigger phrases themselves, and omit camera, film, or other medium details
+      that contradict the implied style.
+    PROMPT
+
+    def self.expand(instruction, depth:, trigger_phrases: [])
+      body = chat_body(system_prompt_for(depth, trigger_phrases), instruction)
       response = with_retries { post(completions_path, body) }
       validate(extract(response))
     end
@@ -44,8 +52,11 @@ module LLMExpansion
       end
     end
 
-    def self.system_prompt_for(depth)
-      prompt_constant_for(depth)
+    def self.system_prompt_for(depth, trigger_phrases)
+      prompt = prompt_constant_for(depth)
+      return prompt if trigger_phrases.empty?
+
+      "#{ prompt }\n\n#{ format(STYLE_HINT, phrases: trigger_phrases.join(' | ')) }"
     end
     private_class_method :system_prompt_for
 

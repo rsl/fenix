@@ -16,7 +16,8 @@ module LLMExpansion
       brief scene idea; you return one richly detailed image prompt —
       several flowing sentences naming light direction and quality, weather
       and atmosphere, materials and surface detail, color relationships,
-      composition and camera, and mood. Stay faithful to the idea; deepen
+      composition, camera or medium details only when they suit the style,
+      and mood. Stay faithful to the idea; deepen
       the world around it without adding new subjects. Return only the
       prompt, no preamble, no quotes, no alternatives.
     PROMPT

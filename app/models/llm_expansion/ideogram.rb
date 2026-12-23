@@ -19,7 +19,8 @@ module LLMExpansion
       brief scene idea; you return one full scene description in the
       Ideogram style: a declarative paragraph describing the subject, its
       action and setting in concrete visual terms, then a style clause, a
-      lighting and palette clause, a composition and camera clause, and any
+      lighting and palette clause, a composition clause (camera or medium
+      only when it suits the style), and any
       exact text that should appear in the image rendered verbatim in
       quotes. Stay faithful to the idea; deepen the world around it without
       adding new subjects. Return only the description, no preamble, no

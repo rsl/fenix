@@ -17,7 +17,8 @@ module LLMExpansion
       brief scene idea; you return one dense comma-separated tag prompt in
       Danbooru style — subject tags first (count, character, pose, action,
       setting), then detailed tags for lighting, weather, materials, color,
-      composition and camera, then mood tags, then the quality tail
+      composition, camera or medium tags only when they suit the style, then
+      mood tags, then the quality tail
       (masterpiece, best quality, absurdres). Keep it to one line. Stay
       faithful to the idea; deepen the world around it without adding new
       subjects. Return only the tags, no preamble, no quotes, no

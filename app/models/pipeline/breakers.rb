@@ -7,6 +7,9 @@ module Pipeline
   module Breakers
     TRIP_THRESHOLD = 3
 
+    BOX_ENDPOINT = 'comfy_box'
+    EXPANSION_ENDPOINT = 'llm_pipeline'
+
     # Dispatch's gate: a tripped box breaker raises — the job parks the run.
     # An expanding run also checks the expansion endpoint before the gate
     # claims it, so a tripped expansion breaker parks the run instead of
@@ -68,14 +71,19 @@ module Pipeline
     end
 
     def self.box_breaker
-      Pipeline::Breaker.find_or_create_by!(endpoint: 'comfy_box')
+      breaker(BOX_ENDPOINT)
     end
     private_class_method :box_breaker
 
     def self.expansion_breaker
-      Pipeline::Breaker.find_or_create_by!(endpoint: 'llm_pipeline')
+      breaker(EXPANSION_ENDPOINT)
     end
     private_class_method :expansion_breaker
+
+    def self.breaker(endpoint)
+      Pipeline::Breaker.find_or_create_by!(endpoint: endpoint)
+    end
+    private_class_method :breaker
 
     def self.strike(breaker, reason_prefix)
       count = breaker.consecutive_failures + 1

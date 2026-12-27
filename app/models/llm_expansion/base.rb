@@ -11,16 +11,6 @@ module LLMExpansion
   class Base
     CONNECT_TIMEOUT = 3
     READ_TIMEOUT = 120
-    UNREACHABLE_ERRORS = [
-      EOFError,
-      SystemCallError,
-      SocketError,
-      Net::OpenTimeout,
-      Net::ReadTimeout,
-      Timeout::Error,
-      Net::HTTPBadResponse,
-      OpenSSL::SSL::SSLError,
-    ].freeze
 
     STYLE_HINT = <<~PROMPT
       Style hint: the image is generated with LoRA trigger phrases — %{phrases}.
@@ -96,7 +86,7 @@ module LLMExpansion
     def self.post(path, body)
       response = http.request(request_for(path, body))
       interpret(response)
-    rescue *UNREACHABLE_ERRORS => error
+    rescue *HttpTransport::UNREACHABLE_ERRORS => error
       raise LLMExpansion::TransientError, "the expansion endpoint is unreachable: #{ error.class }"
     end
     private_class_method :post
@@ -129,11 +119,7 @@ module LLMExpansion
     private_class_method :request_for
 
     def self.http
-      Net::HTTP.new(uri.host, uri.port).tap do |connection|
-        connection.use_ssl = uri.scheme == 'https'
-        connection.open_timeout = CONNECT_TIMEOUT
-        connection.read_timeout = READ_TIMEOUT
-      end
+      HttpTransport.connection(uri, open_timeout: CONNECT_TIMEOUT, read_timeout: READ_TIMEOUT)
     end
     private_class_method :http
 

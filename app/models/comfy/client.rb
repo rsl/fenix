@@ -12,16 +12,6 @@ module Comfy
   class Client
     CONNECT_TIMEOUT = 3
     READ_TIMEOUT = 10
-    UNREACHABLE_ERRORS = [
-      EOFError,
-      SystemCallError,
-      SocketError,
-      Net::OpenTimeout,
-      Net::ReadTimeout,
-      Timeout::Error,
-      Net::HTTPBadResponse,
-      OpenSSL::SSL::SSLError,
-    ].freeze
 
     # POST /prompt — the graph in API format, wrapped in the prompt
     # envelope the endpoint expects, submitted under the box listener's
@@ -95,7 +85,7 @@ module Comfy
       # SystemCallError covers the Errno:: classes; the timeout family
       # and the transport/protocol failures (EOFError, HTTPBadResponse,
       # SSLError) join it — one typed failure, breaker-worthy.
-    rescue *UNREACHABLE_ERRORS => error
+    rescue *HttpTransport::UNREACHABLE_ERRORS => error
       raise Unavailable, "the box is unreachable: #{ error.class }"
     end
     private_class_method :request
@@ -120,11 +110,7 @@ module Comfy
     private_class_method :success?
 
     def self.http
-      Net::HTTP.new(uri.host, uri.port).tap do |connection|
-        connection.use_ssl = uri.scheme == 'https'
-        connection.open_timeout = CONNECT_TIMEOUT
-        connection.read_timeout = READ_TIMEOUT
-      end
+      HttpTransport.connection(uri, open_timeout: CONNECT_TIMEOUT, read_timeout: READ_TIMEOUT)
     end
     private_class_method :http
 

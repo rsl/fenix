@@ -74,7 +74,7 @@ RSpec.describe Components::Kit::RunRail do
   end
 
   it 'renders the active slot inside the frame when the page pins one' do
-    run = Comfy::Run::T2I.create!(base_prompt: 'a live run', params: Comfy::Run::T2I::ParametersCoder.default)
+    run = create_run(base_prompt: 'a live run')
     run.transition_to!(:expanding)
     slot = Components::Pages::Runs::ActiveSlot.new(run: run)
     html = Nokogiri::HTML.fragment(described_class.new(entries: [], url: '/runs/rail', slot: slot).call)

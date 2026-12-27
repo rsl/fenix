@@ -3,9 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe Components::Pages::RunRailEntries do
-  let(:run) do
-    Comfy::Run::T2I.create!(base_prompt: 'a lighthouse in fog', params: Comfy::Run::T2I::ParametersCoder.default)
-  end
+  let(:run) { create_run }
 
   def entry_for(status)
     run.transition_to!(:expanding) if run.status == 'queued' && status != 'queued'

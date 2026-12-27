@@ -134,7 +134,7 @@ end
 
 RSpec.describe 'The run rail reload target', type: :request do
   it 're-renders the rail frame from the records' do
-    Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog', params: Comfy::Run::T2I::ParametersCoder.default)
+    submit_run
 
     get '/t2i/runs'
 

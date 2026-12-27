@@ -46,6 +46,12 @@ group :development, :test do
 
   # RSpec is the test framework from birth — CI's spec leg exists day one.
   gem 'rspec-rails'
+
+  # The feature tier: rack_test-driven system specs over the real pages.
+  gem 'capybara'
+
+  # The js: true feature specs drive real Chrome over CDP (cuprite on ferrum).
+  gem 'cuprite'
 end
 
 group :development do

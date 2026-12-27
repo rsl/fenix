@@ -3,9 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe Comfy::RunJob do
-  let(:run) do
-    Comfy::Run::T2I.create!(base_prompt: 'a lighthouse in fog', params: Comfy::Run::T2I::ParametersCoder.default)
-  end
+  let(:run) { create_run }
 
   # The box's history shape: one entry per prompt id, status and outputs.
   def success_entry(prompt_id)
@@ -43,8 +41,8 @@ RSpec.describe Comfy::RunJob do
   end
 
   it 'leaves a Held claim to the retry law — the run stays queued and a fresh attempt enqueues' do
-    elder = Comfy::Run::T2I.create!(base_prompt: 'the elder', params: Comfy::Run::T2I::ParametersCoder.default)
-    run = Comfy::Run::T2I.create!(base_prompt: 'the held claimant', params: Comfy::Run::T2I::ParametersCoder.default)
+    elder = create_run(base_prompt: 'the elder')
+    run = create_run(base_prompt: 'the held claimant')
 
     expect { described_class.perform_now(run) }.to change(GoodJob::Job, :count).by(1)
     expect(run.reload).to be_queued
@@ -103,11 +101,7 @@ RSpec.describe Comfy::RunJob do
   end
 
   it 'runs the expansion stage for a fresh expander run — the blank gate reads expanded_prompt' do
-    expanding = Comfy::Run::T2I.create!(
-      base_prompt: 'a lighthouse in fog',
-      params: Comfy::Run::T2I::ParametersCoder.default,
-      expander_class: 'natural_language',
-    )
+    expanding = create_run(expander_class: 'natural_language')
     allow(Pipeline::Breakers).to receive_messages(check_expansion!: nil, record_expansion_success: nil)
     allow(LLMExpansion).to receive(:call!)
 

@@ -3,12 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe Comfy::Run::Lifecycle do
-  let(:run) do
-    Comfy::Run::T2I.create!(
-      base_prompt: 'a lighthouse in fog',
-      params: Comfy::Run::T2I::ParametersCoder.default,
-    )
-  end
+  let(:run) { create_run }
 
   it 'starts queued' do
     expect(run.status).to eq('queued')

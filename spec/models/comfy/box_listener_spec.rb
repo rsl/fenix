@@ -14,7 +14,7 @@ RSpec.describe Comfy::BoxListener do
   end
 
   it 'relays a binary frame to the rendering run as a data URL' do
-    run = Comfy::Run::T2I.create!(base_prompt: 'in flight', params: Comfy::Run::T2I::ParametersCoder.default)
+    run = create_run(base_prompt: 'in flight')
     run.transition_to!(:expanding)
     run.transition_to!(:rendering)
 
@@ -34,7 +34,7 @@ RSpec.describe Comfy::BoxListener do
   end
 
   it 'throttles the relay to one frame per gap' do
-    run = Comfy::Run::T2I.create!(base_prompt: 'in flight', params: Comfy::Run::T2I::ParametersCoder.default)
+    run = create_run(base_prompt: 'in flight')
     run.transition_to!(:expanding)
     run.transition_to!(:rendering)
 
@@ -45,7 +45,7 @@ RSpec.describe Comfy::BoxListener do
   end
 
   it 'drops an undersized or unknown-type frame' do
-    run = Comfy::Run::T2I.create!(base_prompt: 'in flight', params: Comfy::Run::T2I::ParametersCoder.default)
+    run = create_run(base_prompt: 'in flight')
     run.transition_to!(:expanding)
     run.transition_to!(:rendering)
 
@@ -56,7 +56,7 @@ RSpec.describe Comfy::BoxListener do
   end
 
   it 'still relays text execution events' do
-    run = Comfy::Run::T2I.create!(base_prompt: 'in flight', params: Comfy::Run::T2I::ParametersCoder.default)
+    run = create_run(base_prompt: 'in flight')
     run.transition_to!(:expanding)
     run.transition_to!(:rendering)
     event = { type: 'executed', data: { prompt_id: run.prompt_id, node: '9', output: { images: [] } } }.to_json

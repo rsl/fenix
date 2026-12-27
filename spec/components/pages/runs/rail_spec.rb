@@ -9,12 +9,12 @@ RSpec.describe Components::Pages::Runs::Rail do
   end
 
   it 'pins the most in-flight live run — a queued run beats nothing, a rendering one beats queued' do
-    finished = Comfy::Run::T2I.create!(base_prompt: 'finished', params: Comfy::Run::T2I::ParametersCoder.default)
+    finished = create_run(base_prompt: 'finished')
     finished.transition_to!(:expanding)
     finished.transition_to!(:rendering)
     finished.transition_to!(:done)
-    Comfy::Run::T2I.create!(base_prompt: 'older live', params: Comfy::Run::T2I::ParametersCoder.default)
-    promoted = Comfy::Run::T2I.create!(base_prompt: 'promoted live', params: Comfy::Run::T2I::ParametersCoder.default)
+    create_run(base_prompt: 'older live')
+    promoted = create_run(base_prompt: 'promoted live')
     runs = Comfy::Run.order(id: :desc).limit(10).includes(:outputs)
 
     html = fragment(runs: runs)
@@ -37,7 +37,7 @@ RSpec.describe Components::Pages::Runs::Rail do
   end
 
   it 'renders no slot when nothing is in flight' do
-    done = Comfy::Run::T2I.create!(base_prompt: 'finished', params: Comfy::Run::T2I::ParametersCoder.default)
+    done = create_run(base_prompt: 'finished')
     done.transition_to!(:expanding)
     done.transition_to!(:rendering)
     done.transition_to!(:done)
@@ -49,11 +49,11 @@ RSpec.describe Components::Pages::Runs::Rail do
   end
 
   it 'reaches a live run outside the given collection' do
-    finished = Comfy::Run::T2I.create!(base_prompt: 'finished', params: Comfy::Run::T2I::ParametersCoder.default)
+    finished = create_run(base_prompt: 'finished')
     finished.transition_to!(:expanding)
     finished.transition_to!(:rendering)
     finished.transition_to!(:done)
-    live = Comfy::Run::T2I.create!(base_prompt: 'live elsewhere', params: Comfy::Run::T2I::ParametersCoder.default)
+    live = create_run(base_prompt: 'live elsewhere')
 
     html = fragment(runs: [finished])
 
@@ -61,14 +61,14 @@ RSpec.describe Components::Pages::Runs::Rail do
   end
 
   it 'pins the rendering run even when the window holds only queued ones' do
-    rendering = Comfy::Run::T2I.create!(base_prompt: 'the real renderer', params: Comfy::Run::T2I::ParametersCoder.default)
+    rendering = create_run(base_prompt: 'the real renderer')
     rendering.transition_to!(:expanding)
     rendering.transition_to!(:rendering)
     # A batch's queued copies are all newer than the rendering run — the
     # rail window (limit 10) can hold only queued faces while the
     # renderer ages off it.
     windowed = 11.times.map do |index|
-      Comfy::Run::T2I.create!(base_prompt: "queued copy #{ index }", params: Comfy::Run::T2I::ParametersCoder.default)
+      create_run(base_prompt: "queued copy #{ index }")
     end
     runs = Comfy::Run.where(id: windowed.map(&:id)).order(id: :desc).includes(:outputs)
 

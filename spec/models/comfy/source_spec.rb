@@ -3,19 +3,9 @@
 require 'rails_helper'
 
 RSpec.describe Comfy::Source do
-  let(:target) do
-    Comfy::Run::T2I.create!(
-      base_prompt: 'a lighthouse in fog',
-      params: Comfy::Run::T2I::ParametersCoder.default,
-    )
-  end
+  let(:target) { create_run }
 
-  let(:run) do
-    Comfy::Run::T2I.create!(
-      base_prompt: 'a lighthouse in fog',
-      params: Comfy::Run::T2I::ParametersCoder.default,
-    )
-  end
+  let(:run) { create_run }
 
   it 'resolves the stored GlobalID back to the referenced record' do
     source = run.sources.create!(ref_gid: target.to_gid.to_s, variant: 'input')

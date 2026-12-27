@@ -4,9 +4,7 @@ require 'rails_helper'
 require 'nokogiri'
 
 RSpec.describe 'The run lightbox fragment', type: :request do
-  let(:run) do
-    Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog', params: Comfy::Run::T2I::ParametersCoder.default)
-  end
+  let(:run) { submit_run }
 
   def fragment
     Nokogiri::HTML(response.body)

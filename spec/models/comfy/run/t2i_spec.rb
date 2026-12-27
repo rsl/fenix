@@ -49,13 +49,7 @@ RSpec.describe Comfy::Run::T2I do
     end
 
     it 'maps active entries onto the params chain in posted order' do
-      run = described_class.submit_from_form!(
-        model: 'krea_2', idea: 'a lighthouse in fog', expander: 'none', depth: 'lean',
-        aspect: '4:5', resolution: '2048', seed: '', steps: '20', sampler: 'euler_ancestral',
-        scheduler: 'radiance_shift', shift: '0.9', cfg: '1',
-        loras: posted,
-        triggers: [' ohms ', 'skeel style', ''],
-      )
+      run = submit_form_run(loras: posted, triggers: [' ohms ', 'skeel style', ''])
 
       expect(run.params.loras).to eq([
         { name: 'krea 2/style/skeel.safetensors', strength: 0.8 },
@@ -66,10 +60,8 @@ RSpec.describe Comfy::Run::T2I do
 
     it 'bounces a garbage strength as a form error, not a crash' do
       expect do
-        described_class.submit_from_form!(
-          model: 'krea_2', idea: 'a lighthouse', expander: 'none', depth: 'lean',
-          aspect: '4:5', resolution: '2048', seed: '', steps: '20', sampler: 'euler_ancestral',
-          scheduler: 'radiance_shift', shift: '0.9', cfg: '1',
+        submit_form_run(
+          idea: 'a lighthouse',
           loras: { 'bad.safetensors' => { active: 'true', strength: 'strong' } },
         )
       end.to raise_error(ActiveRecord::RecordInvalid) do |error|

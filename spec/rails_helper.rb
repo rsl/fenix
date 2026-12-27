@@ -8,6 +8,26 @@ abort("The Rails environment is running in production mode!") if Rails.env.produ
 # that will avoid rails generators crashing because migrations haven't been run yet
 # return unless Rails.env.test?
 require 'rspec/rails'
+# The feature tier's Capybara integration — type: :feature specs drive the
+# real pages through rack_test: no browser, no JavaScript, no server boot.
+# A spec that clicks through the JS-driven surfaces opts in with js: true.
+require 'capybara/rspec'
+
+# The js: true driver: real headless Chrome through cuprite on ferrum (CDP,
+# no chromedriver binary). JS errors raise, so a controller that fails to
+# load fails the spec.
+require 'capybara/cuprite'
+Capybara.register_driver(:cuprite) do |app|
+  Capybara::Cuprite::Driver.new(
+    app,
+    window_size: [1280, 900],
+    js_errors: true,
+    process_timeout: 30,
+    timeout: 10,
+  )
+end
+Capybara.javascript_driver = :cuprite
+Capybara.default_max_wait_time = 5
 # Add additional requires below this line. Rails is not loaded until this point!
 
 # Requires supporting ruby files with custom matchers and macros, etc, in
@@ -23,7 +43,7 @@ require 'rspec/rails'
 # directory. Alternatively, in the individual `*_spec.rb` files, manually
 # require only the support files necessary.
 #
-# Rails.root.glob('spec/support/**/*.rb').sort_by(&:to_s).each { |f| require f }
+Rails.root.glob('spec/support/**/*.rb').sort_by(&:to_s).each { |f| require f }
 
 # Ensures that the test database schema matches the current schema file.
 # If there are pending migrations it will invoke `db:test:prepare` to
@@ -35,6 +55,8 @@ rescue ActiveRecord::PendingMigrationError => e
   abort e.to_s.strip
 end
 RSpec.configure do |config|
+  config.include RunHelpers
+
   # Remove this line if you're not using ActiveRecord or ActiveRecord fixtures
   config.fixture_paths = [
     Rails.root.join('spec/fixtures')

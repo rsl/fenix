@@ -7,16 +7,22 @@
 # submit: idea → base_prompt, expander/depth → columns, aspect/resolution
 # → derived width/height Parameters members, sampler/scheduler →
 # sampler_name/scheduler_name, seed → the run's seed column, loras and
-# triggers → the params members of the same names. Defaults derive from
-# the Krea2 preset — one source of truth; the spec references the model
-# until a second model exists, the designated moment to parameterize the
-# spec per model.
+# triggers → the params members of the same names. The model select's
+# options derive from the diffusion model registry — one source of truth
+# for the vocabulary. The sampler tail's spec defaults derive from the
+# Krea2 preset (the draft's default model); per-model defaults and the
+# shift knob's visibility happen at the model-switch seam, where the
+# draft's model is known.
 module Comfy
   FormSpec::T2I = FormSpec.define do
     preset = Comfy::DiffusionModel::Krea2.preset_values
+    sampler_tail = Comfy::Run::T2I::SAMPLER_TAIL
 
     group :model, label: 'Model', open: true do
-      select :model, options: %w[krea_2], default: 'krea_2'
+      select :model,
+        options: Comfy::DiffusionModel::REGISTRY.keys,
+        labels: Comfy::DiffusionModel.labels,
+        default: 'krea_2'
     end
 
     group :prompt, label: 'Prompt', open: true do
@@ -33,7 +39,7 @@ module Comfy
       select :aspect, options: %w[1:1 5:4 4:5 3:2 2:3 16:9 9:16 21:9 9:21 4:3 3:4], default: '4:5', half: true
       select :resolution, options: [1024, 1280, 1536, 2048], default: 2048, half: true
       seed :seed
-      number :steps, bounds: 1..150, step: 1, default: preset.fetch(:steps), half: true
+      number :steps, bounds: 1..150, step: 1, default: preset.fetch(sampler_tail.fetch(:steps)), half: true
       select :sampler,
         options: %w[res_multistep euler_ancestral euler er_sde dpmpp_2m dpmpp_2m_sde dpmpp_3m_sde],
         labels: {
@@ -45,7 +51,7 @@ module Comfy
           dpmpp_2m_sde: 'DPM++ 2M SDE',
           dpmpp_3m_sde: 'DPM++ 3M SDE',
         },
-        default: preset.fetch(:sampler_name), half: true
+        default: preset.fetch(sampler_tail.fetch(:sampler)), half: true
       select :scheduler,
         options: %w[radiance_shift bong_tangent beta normal karras sgm_uniform simple],
         labels: {
@@ -57,9 +63,9 @@ module Comfy
           sgm_uniform: 'SGM Uniform',
           simple: 'Simple',
         },
-        default: preset.fetch(:scheduler_name), half: true
-      number :shift, bounds: 0.0..100.0, step: 0.05, default: preset.fetch(:shift), half: true
-      number :cfg, bounds: 1.0..8.0, step: 0.05, default: preset.fetch(:cfg)
+        default: preset.fetch(sampler_tail.fetch(:scheduler)), half: true
+      number :shift, bounds: 0.0..100.0, step: 0.05, default: preset.fetch(sampler_tail.fetch(:shift)), half: true
+      number :cfg, bounds: 1.0..8.0, step: 0.05, default: preset.fetch(sampler_tail.fetch(:cfg))
     end
 
     # The submit row's batch queue — chimera's count selector carried

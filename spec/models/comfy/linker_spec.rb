@@ -91,6 +91,31 @@ RSpec.describe Comfy::Linker do
     end.to raise_error(ArgumentError, /unknown param :seed/)
   end
 
+  describe 'a checkpoint-family model' do
+    subject(:checkpoint_graph) do
+      described_class.call(
+        Comfy::Composition::T2I,
+        model: Comfy::DiffusionModel::HomoSimileNaixl,
+        knobs: knobs,
+        params: params,
+      )
+    end
+
+    it 'loads the raw checkpoint and samples without the shift patch' do
+      expect(checkpoint_graph.keys).not_to include('sample.model_sampling')
+      expect(checkpoint_graph['load.checkpoint']).to eq(
+        class_type: 'CheckpointLoaderSimple',
+        inputs: { ckpt_name: 'HomoSimile-NAIXL_v7.09.safetensors' },
+      )
+    end
+
+    it 'feeds guider and sigmas the wired model — the load stage through the empty lora pass-through' do
+      expect(checkpoint_graph['sample.guider'][:inputs][:model]).to eq(['load.checkpoint', 0])
+      expect(checkpoint_graph['sample.sigmas'][:inputs][:model]).to eq(['load.checkpoint', 0])
+      expect(checkpoint_graph['sample.encode_positive'][:inputs][:clip]).to eq(['load.checkpoint', 1])
+    end
+  end
+
   describe 'the loose-LoRA chain' do    let(:loras) do
       [
         { name: 'krea 2/style/first.safetensors', strength: 0.8 },

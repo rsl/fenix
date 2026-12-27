@@ -16,13 +16,31 @@ module Comfy
         raise NotImplementedError, "#{ name } does not declare its kind"
       end
 
+      # The vocabulary key's display form — "natural_language" reads
+      # "Natural language". Shared by knob labels, select fallback labels,
+      # the form summary, and the read-side facts.
+      def self.humanize(value) = value.to_s.tr('_', ' ').capitalize
+
       def initialize(key:, optional: false, half: false)
         @key = key
         @optional = optional
         @half = half
       end
 
-      def label = key.to_s.tr('_', ' ').capitalize
+      def label = self.class.humanize(key)
+
+      # Kinds with a default override this; text and seed carry none.
+      def default = nil
+
+      # The blank-falls-to-default rule: an absent value takes the knob's
+      # declared default.
+      def resolve(value)
+        value.presence || default
+      end
+
+      # Each kind owns its posted-value validation: a tampered value lands
+      # as a form-keyed error message, nil when the value is acceptable.
+      def validation_error(_raw) = nil
 
       private
 

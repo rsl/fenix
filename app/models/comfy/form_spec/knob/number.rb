@@ -18,6 +18,15 @@ module Comfy
           fail_with 'a required knob needs a default' if default.blank? && !optional
           freeze
         end
+
+        def validation_error(raw)
+          number = Float(resolve(raw))
+          return if bounds.cover?(number)
+
+          "must be between #{ bounds.min } and #{ bounds.max }"
+        rescue ArgumentError, TypeError
+          'must be a number'
+        end
       end
     end
   end

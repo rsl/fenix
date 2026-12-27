@@ -51,6 +51,12 @@ module Comfy
           new(**hash.slice(*members))
         end
 
+        # The posted chip's active flag — the form spec owns the posted
+        # vocabulary.
+        def self.lora_active?(state)
+          Comfy::FormSpec::LoraState.active?(state)
+        end
+
         def self.coerce_loras(raw)
           raise ArgumentError, 'loras must be an array' unless raw.is_a?(Array)
 
@@ -82,20 +88,10 @@ module Comfy
           phrases.freeze
         end
 
-        # The stage toggles: strictly true/false at the boundary — booleans
-        # pass, the kit's posted strings ('true' from the checked box,
-        # 'false' from the hidden off field) map, anything else raises.
+        # The stage toggles: strictly true/false at the boundary — the
+        # toggle kind owns the posted vocabulary.
         def self.coerce_flag(raw)
-          return raw if raw.in?([true, false])
-
-          case raw.to_s
-          when 'true', 'on'
-            true
-          when 'false', 'off', ''
-            false
-          else
-            raise ArgumentError, "not a stage flag: #{ raw.inspect }"
-          end
+          Comfy::FormSpec::Knob::Toggle.coerce_flag(raw)
         end
 
         def self.coerce_number(raw)

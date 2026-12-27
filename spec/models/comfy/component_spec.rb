@@ -39,20 +39,22 @@ RSpec.describe Comfy::Component do
 
   describe Comfy::Component::Sample do
     it 'parameterizes every tunable and consumes the wiring ports' do
+      nodes = described_class.nodes_for(model_sampling: 'auraflow')
+
       expect(described_class.consumed).to eq(%i[model clip latent])
-      expect(described_class.nodes[:model_sampling][:fields][:shift]).to eq('{param:shift}')
-      expect(described_class.nodes[:guider][:fields][:cfg]).to eq('{param:cfg}')
-      expect(described_class.nodes[:noise][:fields][:noise_seed]).to eq('{param:seed}')
-      expect(described_class.nodes[:sampler_select][:fields][:sampler_name])
+      expect(nodes[:model_sampling][:fields][:shift]).to eq('{param:shift}')
+      expect(nodes[:guider][:fields][:cfg]).to eq('{param:cfg}')
+      expect(nodes[:noise][:fields][:noise_seed]).to eq('{param:seed}')
+      expect(nodes[:sampler_select][:fields][:sampler_name])
         .to eq('{param:sampler_name}')
-      expect(described_class.nodes[:sigmas][:fields]).to include(
+      expect(nodes[:sigmas][:fields]).to include(
         scheduler: '{param:scheduler_name}',
         steps: '{param:steps}',
       )
     end
 
     it 'threads the patched model through guider and sigmas' do
-      nodes = described_class.nodes
+      nodes = described_class.nodes_for(model_sampling: 'auraflow')
 
       expect(nodes[:guider][:fields][:model])
         .to have_attributes(port: :model, from_node: :model_sampling)
@@ -60,6 +62,19 @@ RSpec.describe Comfy::Component do
         .to have_attributes(port: :model, from_node: :model_sampling)
       expect(nodes[:sample][:fields][:latent_image])
         .to have_attributes(port: :latent, from_node: nil)
+    end
+
+    it 'drops the patch entirely for a voiceless model' do
+      nodes = described_class.nodes_for({})
+
+      expect(nodes).not_to have_key(:model_sampling)
+      expect(nodes[:guider][:fields][:model]).to have_attributes(port: :model, from_node: nil)
+      expect(nodes[:sigmas][:fields][:model]).to have_attributes(port: :model, from_node: nil)
+    end
+
+    it 'raises on an unknown voice' do
+      expect { described_class.nodes_for(model_sampling: 'bogus') }
+        .to raise_error(ArgumentError, /unknown model_sampling voice/)
     end
   end
 

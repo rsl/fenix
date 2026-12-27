@@ -13,7 +13,12 @@ RSpec.describe Comfy::FormSpec::T2I do
 
     expect(model).to have_attributes(key: :model, label: 'Model', open: true, summary: nil)
     expect(model.knobs.map(&:key)).to eq(%i[model])
-    expect(spec.find(:model)).to have_attributes(kind: :select, options: %w[krea_2], default: 'krea_2', half: false)
+    expect(spec.find(:model)).to have_attributes(
+      kind: :select,
+      options: Comfy::DiffusionModel::REGISTRY.keys,
+      default: 'krea_2',
+      half: false,
+    )
     expect(prompt).to have_attributes(key: :prompt, label: 'Prompt', open: true, summary: nil)
     expect(prompt.knobs.map(&:key)).to eq(%i[idea expander depth])
     expect(spec.find(:idea)).to have_attributes(kind: :text, rows: 4, half: false)

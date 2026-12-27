@@ -40,6 +40,17 @@ module Comfy
       # already names its knob.
       FORM_KEY_FOR_ATTRIBUTE = { base_prompt: :idea }.freeze
 
+      # The sampler tail: form key → preset key. The spec's knob defaults,
+      # the params resolution, and the model-switch reset all read this
+      # one mapping.
+      SAMPLER_TAIL = {
+        steps: :steps,
+        sampler: :sampler_name,
+        scheduler: :scheduler_name,
+        shift: :shift,
+        cfg: :cfg,
+      }.freeze
+
       serialize :params, coder: Comfy::Run::T2I::ParametersCoder
 
       validates :base_prompt, presence: true, on: :submit
@@ -178,13 +189,16 @@ module Comfy
       end
 
       def self.validate_form!(run, values)
-        FormSpec::T2I.groups.flat_map(&:knobs).each { |knob| validate_form_selection(run, values, knob) }
+        FormSpec::T2I.groups.flat_map(&:knobs).each do |knob|
+          error = knob.validation_error(values[knob.key])
+          run.errors.add(knob.key, error) if error
+        end
         validate_form_loras!(run, values)
       end
       private_class_method :validate_form!
 
       def self.form_value(values, key)
-        values[key].presence || FormSpec::T2I.find(key).default
+        FormSpec::T2I.find(key).resolve(values[key])
       end
       private_class_method :form_value
 
@@ -211,11 +225,7 @@ module Comfy
       # triggers structured members map separately.
       def self.form_scalar_parameters(resolved)
         {
-          cfg: resolved.call(:cfg),
-          steps: resolved.call(:steps),
-          sampler_name: resolved.call(:sampler),
-          scheduler_name: resolved.call(:scheduler),
-          shift: resolved.call(:shift),
+          **SAMPLER_TAIL.to_h { |form_key, preset_key| [preset_key, resolved.call(form_key)] },
           **form_post_parameters(resolved),
         }
       end
@@ -247,11 +257,11 @@ module Comfy
       # the caller validates before construction (validate_form_loras!).
       def self.form_loras(raw)
         raw.to_h.filter_map do |name, state|
-          state = state.to_h.symbolize_keys
-          next unless state[:active].to_s == 'true'
+          next unless Parameters.lora_active?(state)
           next if name.strip.empty?
 
-          { name: name.strip, strength: Float(state[:strength].presence || 1.0) }
+          strength = state.to_h.symbolize_keys[:strength]
+          { name: name.strip, strength: Float(strength.presence || 1.0) }
         end
       end
 
@@ -273,10 +283,9 @@ module Comfy
       private_class_method :validate_form_loras!
 
       def self.validate_form_lora!(run, name, state)
-        attributes = state.to_h.symbolize_keys
-        return unless attributes[:active].to_s == 'true'
+        return unless Parameters.lora_active?(state)
 
-        validate_form_lora_strength!(run, name, attributes[:strength])
+        validate_form_lora_strength!(run, name, state.to_h.symbolize_keys[:strength])
       rescue NoMethodError, TypeError
         run.errors.add(:loras, "strength for #{ name } must be a number")
       end
@@ -288,45 +297,6 @@ module Comfy
         run.errors.add(:loras, "strength for #{ name } must be a number")
       end
       private_class_method :validate_form_lora_strength!
-
-      def self.validate_form_selection(run, values, knob)
-        case knob.kind
-        when :select
-          validate_select_value(run, values, knob)
-        when :number
-          validate_number_value(run, knob, values[knob.key].presence || knob.default)
-        when :toggle
-          validate_toggle_value(run, knob, values[knob.key])
-        end
-      end
-      private_class_method :validate_form_selection
-
-      def self.validate_select_value(run, values, knob)
-        value = values[knob.key].presence || knob.default
-        return if knob.options.map(&:to_s).include?(value.to_s)
-
-        run.errors.add(knob.key, 'is not a valid choice')
-      end
-      private_class_method :validate_select_value
-
-      def self.validate_number_value(run, knob, value)
-        number = Float(value)
-        return if knob.bounds.cover?(number)
-
-        run.errors.add(knob.key, "must be between #{ knob.bounds.min } and #{ knob.bounds.max }")
-      rescue ArgumentError, TypeError
-        run.errors.add(knob.key, 'must be a number')
-      end
-      private_class_method :validate_number_value
-
-      def self.validate_toggle_value(run, knob, raw)
-        return if raw.blank?
-
-        Parameters.coerce_flag(raw)
-      rescue ArgumentError
-        run.errors.add(knob.key, 'is not a valid choice')
-      end
-      private_class_method :validate_toggle_value
 
       # Expansion is opt-in per run: a configured expander class turns on
       # the expanding stage (blank idea + expand-on bounces at submit —

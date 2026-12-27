@@ -22,7 +22,14 @@ module Comfy
         # carries one ("DPM++ 2M", "Karras"), the humanized key otherwise
         # — the form and the read-side facts share this one lookup.
         def label_for(value)
-          @labels&.fetch(value.to_s, nil) || value.to_s.tr('_', ' ').capitalize
+          @labels&.fetch(value.to_s, nil) || Knob.humanize(value)
+        end
+
+        def validation_error(raw)
+          value = resolve(raw)
+          return if options.map(&:to_s).include?(value.to_s)
+
+          'is not a valid choice'
         end
 
         private

@@ -9,12 +9,36 @@ module Comfy
   class DiffusionModel
     # The form vocabulary → class mapping, explicit on purpose — deriving
     # the constant by camelizing the name is string surgery that crashes
-    # at dispatch on any mismatch. The lambdas resolve Krea2 lazily: its
-    # file calls the DSL methods below at load time, so the constant can't
-    # reference it eagerly before the DSL exists.
+    # at dispatch on any mismatch. The lambdas resolve lazily: each model
+    # file calls the DSL methods below at load time, so the constants can't
+    # be referenced eagerly before the DSL exists.
     # The keys are the form vocabulary as stored — strings, not symbols.
     # rubocop:disable-next Style/StringHashKeys -- the form vocabulary is string-native.
-    REGISTRY = { 'krea_2' => -> { Krea2 } }.freeze
+    REGISTRY = {
+      'krea_2' => -> { Krea2 },
+      'kage_illustrious_x' => -> { KageIllustriousX },
+      'homo_fidelis_anima' => -> { HomoFidelisAnima },
+      'homosimile_anima' => -> { HomoSimileAnima },
+      'homosimile_ilxl' => -> { HomoSimileIlxl },
+      'homosimile_naixl' => -> { HomoSimileNaixl },
+      'arthemy_western_art' => -> { ArthemyWesternArt },
+      'rustorious_il6' => -> { RustoriousIl6 },
+    }.freeze
+
+    # The default model: the form's resting choice and the fallback for an
+    # absent or unknown name.
+    DEFAULT = 'krea_2'
+
+    # The stock sampling voice for checkpoint-family (SDXL-line) models —
+    # where real runs start; a model refined after real runs declares its
+    # own preset on top of the checkpoint declaration.
+    CHECKPOINT_VOICE = {
+      shift: 1.0,
+      cfg: 5.0,
+      steps: 28,
+      sampler_name: 'dpmpp_2m',
+      scheduler_name: 'karras',
+    }.freeze
 
     def self.loader(component_class)
       @loader = component_class
@@ -22,6 +46,21 @@ module Comfy
 
     def self.preset(values)
       @preset = values
+    end
+
+    # The model's display label — the form select and the read-side facts
+    # show this; declared on each sibling, never inferred from the key.
+    def self.label(text=nil)
+      text ? @label = text : @label
+    end
+
+    # A checkpoint-family model: the shared Checkpoint loader fills the
+    # load role, the file rides as the preset's checkpoint_name param, and
+    # the stock sampling voice is the preset. A model diverging from the
+    # voice declares its own preset after this.
+    def self.checkpoint(file)
+      loader Comfy::Component::Loaders::Checkpoint
+      preset({ checkpoint_name: file }.merge(CHECKPOINT_VOICE))
     end
 
     # The library folder root this model's LoRAs live under — the picker
@@ -42,8 +81,22 @@ module Comfy
     def self.loader_component = @loader
     def self.preset_values = @preset || {}
 
+    # The form vocabulary's display labels, derived from the registry —
+    # one source for the model select's labels map.
+    def self.labels
+      REGISTRY.transform_values { |resolver| resolver.call.label }
+    end
+
+    def self.registered?(name) = REGISTRY.key?(name.to_s)
+
     def self.resolve(name)
       REGISTRY.fetch(name) { raise NameError, "no diffusion model #{ name.inspect }" }.call
+    end
+
+    # The model a name resolves to — the default model when the name is
+    # absent or unknown (a fresh draft, a tampered request).
+    def self.resolve_or_default(name)
+      resolve(registered?(name) ? name.to_s : DEFAULT)
     end
   end
 end

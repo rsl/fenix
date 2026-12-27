@@ -20,10 +20,17 @@ module Components
             url: @url,
             slot: (ActiveSlot.new(run: active_run) if active_run),
             notice: paused_notice,
+            clear_url: clear_url,
           )
         end
 
         private
+
+        # The rail's clear control renders only while a waiting run exists
+        # — queued or breaker-paused, the same live scope the rail reads.
+        def clear_url
+          '/t2i/runs/clear' if live_scope.exists?(status: Comfy::Run::Deletion::WAITING_STATUSES)
+        end
 
         # The breaker pause banner rides inside the rail's frame so it
         # appears and clears live with the run signals. Nil while dispatch

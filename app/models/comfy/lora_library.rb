@@ -20,14 +20,17 @@ module Comfy
       root = model.lora_folder_root
       return [] if root.nil?
 
-      # The library nests by family subfolder (krea 2/style, krea
-      # 2/character) — the model's scope is the root prefix, not equality.
       # Display names are cleaned per model — the training marker is the
       # model definition's fact, not the shared library's.
-      scoped = (library(client) || []).select do |item|
-        item[:folder] == root || item[:folder].start_with?("#{ root }/")
-      end
+      scoped = in_folder(library(client) || [], root)
       scoped.map { |item| with_display(item, model) }
+    end
+
+    # The folder scope: the folder itself and everything nested under it —
+    # the library nests by family subfolder (krea 2/style, krea
+    # 2/character), so a scope is a prefix, not equality.
+    def self.in_folder(items, folder)
+      items.select { |item| item[:folder] == folder || item[:folder].start_with?("#{ folder }/") }
     end
 
     # The two views the form's LoRAs fold consumes, in one call — the

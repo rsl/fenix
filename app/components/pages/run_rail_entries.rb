@@ -69,12 +69,9 @@ module Components
 
       # The first final output that actually carries its image, downsized
       # by Active Storage — nil until the box has delivered something, so
-      # queued and failed rows carry no image. The attachment check walks
-      # past empty output rows: a listener killed between create and
-      # attach strands a row with no blob (the run-38 corruption class),
-      # and it must not shadow a later good output.
+      # queued and failed rows carry no image.
       def thumb_url(run)
-        output = run.outputs.order(:id).detect { |candidate| candidate.image.attached? }
+        output = run.final_output
         return unless output
 
         variant = output.image.variant(resize_to_limit: THUMB_SIZE)

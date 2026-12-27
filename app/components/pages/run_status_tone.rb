@@ -17,6 +17,12 @@ module Components
       def self.tone_for(run)
         TONE_FOR_STATUS.fetch(run.status.to_sym, :neutral)
       end
+
+      # The status badge every surface renders for a run — the lifecycle
+      # state verbatim over the mapped kit tone.
+      def self.badge_for(run)
+        Components::Kit::Badge.new(label: run.status, tone: tone_for(run))
+      end
     end
   end
 end

@@ -68,7 +68,7 @@ module Components
           inputmode: 'decimal',
           name: lora_field(:strength),
           id: field_id(:strength),
-          value: trim_strength,
+          value: trim_number(@strength),
           class: 'kit-lora-cell-strength',
           aria: { label: "#{ @display } strength" },
           data: {
@@ -127,13 +127,6 @@ module Components
 
       def lit_segments
         (@strength * 10).round.clamp(0, 10)
-      end
-
-      # Numbers render bare — 1.0 is "1", 0.85 stays "0.85" — the kit
-      # Form's summary trim, applied to the strength face.
-      def trim_strength
-        number = Float(@strength)
-        (number % 1).zero? ? number.to_i.to_s : number.to_s
       end
     end
   end

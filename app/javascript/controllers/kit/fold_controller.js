@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { readCookie, writeCookie } from "controllers/cookies"
 
 export default class extends Controller {
   static targets = ["trigger", "content"]
@@ -28,7 +29,7 @@ export default class extends Controller {
     const folds = this.readFolds()
 
     folds[this.key] = open ? "open" : "closed"
-    document.cookie = `kit_folds=${encodeURIComponent(JSON.stringify(folds))}; path=/; max-age=31536000; samesite=lax`
+    writeCookie("kit_folds", JSON.stringify(folds))
   }
 
   // Reconciliation for Turbo's cached snapshots: a cached page paints its
@@ -42,11 +43,11 @@ export default class extends Controller {
   // Anything malformed — missing entry, bad encoding, broken JSON — reads as
   // an empty map, which leaves every fold on its server-rendered state.
   readFolds() {
-    const entry = document.cookie.split("; ").find((pair) => pair.startsWith("kit_folds="))
+    const entry = readCookie("kit_folds")
     if (!entry) return {}
 
     try {
-      return JSON.parse(decodeURIComponent(entry.slice("kit_folds=".length)))
+      return JSON.parse(entry)
     } catch {
       return {}
     }

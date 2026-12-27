@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
-import { createConsumer } from '@rails/actioncable'
+import { RunSubscription } from 'controllers/run_subscription'
 
 // The active slot's live path: the relay broadcasts the in-flight run's
 // preview frames as data URLs on the run's own stream, and this paints
@@ -11,16 +11,12 @@ export default class extends Controller {
   static values = { runId: Number }
 
   connect() {
-    this.consumer = createConsumer()
-    this.subscription = this.consumer.subscriptions.create(
-      { channel: 'RunChannel', run_id: this.runIdValue },
-      { received: (payload) => this.paint(payload) },
-    )
+    this.runSubscription = new RunSubscription()
+    this.runSubscription.subscribe('RunChannel', { run_id: this.runIdValue }, (payload) => this.paint(payload))
   }
 
   disconnect() {
-    this.subscription?.unsubscribe()
-    this.consumer?.disconnect()
+    this.runSubscription.disconnect()
   }
 
   // Swap the hold box for the frame: one img per paint, replaced whole —

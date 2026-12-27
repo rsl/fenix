@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { writeCookie } from "controllers/cookies"
 
 const PANEL_URL = "/t2i/loras/picker"
 
@@ -10,7 +11,9 @@ const PANEL_URL = "/t2i/loras/picker"
 // remove LoRAs live to the list controller via the add/remove events —
 // the sheet stays open for a multi-add pass. The last opened folder is
 // remembered in the kit_lora_folder cookie, which the server reads when
-// no folder param is sent; picking "all loras" blanks the cookie.
+// no folder param is sent; picking "all loras" blanks the cookie. Every
+// fetch carries the form's current model select value alongside the folder
+// param — the library is per model.
 export default class extends Controller {
   static targets = ["dialog"]
 
@@ -39,12 +42,20 @@ export default class extends Controller {
   async pickFolder(event) {
     const folder = event.currentTarget.dataset.folder || ""
 
-    document.cookie = `kit_lora_folder=${ folder ? encodeURIComponent(folder) : "" }; path=/; max-age=31536000; samesite=lax`
+    writeCookie("kit_lora_folder", folder)
     await this.load(folder)
   }
 
+  // The panel follows the form's current model select — the server-scoped
+  // library is per model, and an absent select degrades to the server's
+  // krea_2 fallback.
   async load(folder) {
-    const url = folder ? `${ PANEL_URL }?folder=${ encodeURIComponent(folder) }` : PANEL_URL
+    const params = new URLSearchParams()
+    if (folder) params.set("folder", folder)
+    const model = this.currentModel()
+    if (model) params.set("model", model)
+    const query = params.toString()
+    const url = query ? `${ PANEL_URL }?${ query }` : PANEL_URL
 
     let response
     try {
@@ -62,6 +73,10 @@ export default class extends Controller {
     this.dialogTarget.innerHTML = await response.text()
     this.syncMixState()
     this.updateCount()
+  }
+
+  currentModel() {
+    return this.element.closest("form")?.querySelector('select[name="model"]')?.value || ""
   }
 
   // Built with DOM APIs, never an innerHTML string.
@@ -106,11 +121,8 @@ export default class extends Controller {
 
   // The active mix: only cells whose checkbox is checked paint "In Mix".
   mixNames() {
-    const list = this.element.closest(".kit-lora-list")
-    if (!list) return new Set()
-
     return new Set(
-      Array.from(list.querySelectorAll("[data-kit--lora-cell-name-value]"))
+      this.listCells()
         .filter((cell) => cell.querySelector('input[type="checkbox"]').checked)
         .map((cell) => cell.getAttribute("data-kit--lora-cell-name-value"))
     )
@@ -119,13 +131,15 @@ export default class extends Controller {
   // Every cell already on the form, active or off — a removed cell that
   // existed before the pass returns to off instead of being deleted.
   existingNames() {
-    const list = this.element.closest(".kit-lora-list")
-    if (!list) return new Set()
-
     return new Set(
-      Array.from(list.querySelectorAll("[data-kit--lora-cell-name-value]")).map((cell) =>
-        cell.getAttribute("data-kit--lora-cell-name-value")
-      )
+      this.listCells().map((cell) => cell.getAttribute("data-kit--lora-cell-name-value"))
     )
+  }
+
+  listCells() {
+    const list = this.element.closest(".kit-lora-list")
+    if (!list) return []
+
+    return Array.from(list.querySelectorAll("[data-kit--lora-cell-name-value]"))
   }
 }

@@ -5,8 +5,11 @@ module T2I
   # controller owning everything under /t2i/runs. The web process only
   # enqueues — the run lands queued; the GoodJob job arrives with dispatch.
   class RunsController < RunsController
-    # The compose view — the mode's own address, /t2i.
+    # The compose view — the mode's own address, /t2i. A ?model= query is
+    # the model switch: the form's model select navigates here with the
+    # picked model (the kit--model controller's doing).
     def new
+      apply_model_switch
       workspace
     end
 
@@ -40,6 +43,13 @@ module T2I
     # endpoint and sends the parked runs back to queued in original order.
     def resume
       Pipeline::Breakers.resume!
+      redirect_to t2i_path
+    end
+
+    # Clear: discards every waiting run — queued and breaker-paused alike.
+    # In-flight runs owe the box their completion and stay.
+    def clear
+      Comfy::Run.discard_waiting!
       redirect_to t2i_path
     end
 
@@ -91,8 +101,48 @@ module T2I
         values: draft_values.symbolize_keys,
         errors: errors.to_h,
         runs: rail_runs,
-        **Comfy::LoraLibrary.form_props(Comfy::DiffusionModel::Krea2),
+        hidden_knobs: hidden_knobs,
+        **Comfy::LoraLibrary.form_props(draft_model),
       ), layout: false, status: status
+    end
+
+    # The model switch: the draft takes the picked model and its sampler
+    # tail resets to that model's preset — everything else carries. The
+    # draft stays the only truth; the presets never cross to the client.
+    # An absent or unknown model leaves the draft untouched.
+    def apply_model_switch
+      name = params[:model].to_s
+      return unless Comfy::DiffusionModel.registered?(name)
+
+      draft = T2I::Draft.find_or_initialize_by(token: draft_token)
+      draft.update!(form_values: draft.form_values.to_h.merge(model_switch_tail(name)))
+    end
+
+    # The sampler tail a model switch resets to — the preset's values
+    # under the draft's form keys, keyed by the picked model's name.
+    # rubocop:disable Style/StringHashKeys -- form_values is a jsonb bag
+    # whose keys are strings on every read and write of the draft.
+    def model_switch_tail(name)
+      preset = Comfy::DiffusionModel.resolve(name).preset_values
+      tail = Comfy::Run::T2I::SAMPLER_TAIL.to_h do |form_key, preset_key|
+        [form_key.to_s, preset.fetch(preset_key)]
+      end
+      { 'model' => name, **tail }
+    end
+    # rubocop:enable Style/StringHashKeys
+
+    # The draft's current model — the select's server-rendered value is
+    # the truth; a fresh or tampered draft falls back to the default
+    # model.
+    def draft_model
+      Comfy::DiffusionModel.resolve_or_default(draft_values['model'])
+    end
+
+    # The shift knob belongs to models whose preset declares a sampling
+    # voice — a voiceless model never consumes shift, so the form hides
+    # it rather than post a value nothing reads.
+    def hidden_knobs
+      draft_model.preset_values.key?(:model_sampling) ? [] : %i[shift]
     end
   end
 end

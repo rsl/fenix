@@ -44,13 +44,9 @@ export default class extends Controller {
   add(name) {
     if (!name) return
 
-    const cell = this.cells().find((candidate) => candidate.getAttribute("data-kit--lora-cell-name-value") === name)
+    const cell = this.cellFor(name)
     if (cell) {
-      const checkbox = cell.querySelector('input[type="checkbox"]')
-      if (checkbox && !checkbox.checked) {
-        checkbox.checked = true
-        checkbox.dispatchEvent(new Event("change", { bubbles: true }))
-      }
+      this.setCellActive(cell, true)
       return
     }
 
@@ -63,21 +59,31 @@ export default class extends Controller {
   // checkbox's change event drives the cell toggle, trigger sync, and the
   // draft saver's change signal.
   remove(name, restore = false) {
-    const cell = this.cells().find((candidate) => candidate.getAttribute("data-kit--lora-cell-name-value") === name)
+    const cell = this.cellFor(name)
     if (!cell) return
 
     if (restore) {
-      const checkbox = cell.querySelector('input[type="checkbox"]')
-      if (checkbox && checkbox.checked) {
-        checkbox.checked = false
-        checkbox.dispatchEvent(new Event("change", { bubbles: true }))
-      }
+      this.setCellActive(cell, false)
       return
     }
 
     cell.remove()
     this.syncTriggers()
     this.notifyChanged()
+  }
+
+  cellFor(name) {
+    return this.cells().find((candidate) => candidate.getAttribute("data-kit--lora-cell-name-value") === name)
+  }
+
+  // Flipping the checkbox and dispatching change lets the cell toggle, the
+  // trigger sync, and the draft saver all ride the cell's own signal.
+  setCellActive(cell, active) {
+    const checkbox = cell.querySelector('input[type="checkbox"]')
+    if (!checkbox || checkbox.checked === active) return
+
+    checkbox.checked = active
+    checkbox.dispatchEvent(new Event("change", { bubbles: true }))
   }
 
   // The form's draft saver listens for change — programmatic add/remove

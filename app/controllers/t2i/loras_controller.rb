@@ -33,8 +33,11 @@ module T2I
         type: content_type_for(preview_path), disposition: 'inline'
     end
 
+    # The picker's model — the request names it (the picker fragment
+    # carries the form's current model); an absent or unknown name falls
+    # back to the default model.
     def model
-      Comfy::DiffusionModel::Krea2
+      Comfy::DiffusionModel.resolve_or_default(params[:model])
     end
 
     def library_items
@@ -71,7 +74,7 @@ module T2I
     def visible_items(items, folder)
       return items if folder.blank?
 
-      items.select { |item| item[:folder] == folder || item[:folder].start_with?("#{ folder }/") }
+      Comfy::LoraLibrary.in_folder(items, folder)
     end
 
     def folder_tree(items)

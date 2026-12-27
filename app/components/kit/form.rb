@@ -3,8 +3,6 @@
 module Components
   module Kit
     class Form < Base
-      include Phlex::Rails::Helpers::FormAuthenticityToken
-
       # The closed prop contract: every prop the t2i page needs, keyword
       # per line — an options object would trade named props for a nested
       # hash every call site destructures. Assignment is one prop each,
@@ -23,7 +21,8 @@ module Components
         scope: nil,
         reset_url: nil,
         lora_options: [],
-        lora_words: {}
+        lora_words: {},
+        hidden_knobs: []
       )
         super()
         @spec = spec
@@ -36,6 +35,7 @@ module Components
         @reset_url = reset_url
         @lora_options = lora_options
         @lora_words = lora_words
+        @hidden_knobs = hidden_knobs.map(&:to_sym)
       end
 
       def view_template
@@ -69,22 +69,22 @@ module Components
       # A live form carries the draft controller — unsubmitted edits debounce
       # to the session so a bare reload renders the visitor's values — and
       # the enter guard, because a field's Enter key never submits. The
-      # action and draft target are the same url.
+      # action and draft target are the same url. A form whose spec declares
+      # a model knob adds the kit--model controller: the model select
+      # navigates instead of drafting, and the server applies the switch on
+      # the GET.
       def form_data
         return {} unless live?
 
-        { controller: 'kit--draft kit--enter', kit__draft_url_value: @url }
+        controllers = ['kit--draft', 'kit--enter']
+        controllers << 'kit--model' if model_knob?
+        { controller: controllers.join(' '), kit__draft_url_value: @url }
       end
 
-      # A live form carries its CSRF token — the raw form tag gets no token
-      # for free, unlike form_with. Standalone renders (the specs) have no
-      # view context and no session, so the guard reads as no token there;
-      # every real render has both.
-      # :reek:NilCheck
-      def render_csrf_token
-        return if view_context.nil?
-
-        input(type: 'hidden', name: 'authenticity_token', value: form_authenticity_token, autocomplete: 'off')
+      # The model knob's controller follows the vocabulary: the spec's own
+      # declaration is the switch's source — no prop, no second truth.
+      def model_knob?
+        @spec.groups.flat_map(&:knobs).any? { |knob| knob.key == :model }
       end
 
       def render_group(group)
@@ -146,13 +146,18 @@ module Components
         end
       end
 
+      # A hidden knob never renders — the page hides knobs a model doesn't
+      # consume. Filtering here leaves cell chunking unchanged.
       def render_knob(knob)
+        key = knob.key
+        return if @hidden_knobs.include?(key)
+
         render Knob.new(
           knob: knob,
-          value: @values[knob.key],
-          name: knob.key.to_s,
+          value: @values[key],
+          name: key.to_s,
           last_seed: @last_seed,
-          error: @errors[knob.key],
+          error: @errors[key],
         )
       end
 
@@ -194,7 +199,7 @@ module Components
           state = state.to_h.symbolize_keys
           {
             name: name,
-            active: state[:active].to_s == 'true',
+            active: Comfy::FormSpec::LoraState.active?(state),
             strength: lora_strength(state[:strength]),
           }
         end
@@ -225,19 +230,11 @@ module Components
 
       def summary_part(group, key)
         knob = group.knobs.detect { |candidate| candidate.key == key }
-        value = @values[key].presence || knob.default
+        value = knob.resolve(@values[key])
         value = 'random' if value.blank? && knob.kind == :seed
         return trim_number(value) if knob.kind == :number
 
-        Components::Kit::Knob.humanize(value)
-      end
-
-      # Numbers render bare: 1.0 is "1", 1.73 stays "1.73".
-      def trim_number(value)
-        number = Float(value)
-        (number % 1).zero? ? number.to_i.to_s : number.to_s
-      rescue ArgumentError, TypeError
-        value.to_s
+        Comfy::FormSpec::Knob.humanize(value)
       end
 
       # A form without a url renders no submit affordance — display-only by

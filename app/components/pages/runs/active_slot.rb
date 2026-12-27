@@ -35,13 +35,14 @@ module Components
         # permanently, empty or painted, so a frame swap never changes
         # the layout; the preview letterboxes inside it.
         def media
+          url = OutputImage.image_url(@run)
           div(
             class: 'kit-active-slot-media',
             style: "aspect-ratio: #{ aspect_ratio };",
             data: { active_slot_media: true },
           ) do
-            if image_url
-              img(class: 'kit-active-slot-image', src: image_url, alt: @run.base_prompt)
+            if url
+              img(class: 'kit-active-slot-image', src: url, alt: @run.base_prompt)
             else
               div(class: 'kit-active-slot-empty')
             end
@@ -61,19 +62,10 @@ module Components
         # identity line.
         def caption
           div(class: 'kit-active-slot-caption') do
-            render Components::Kit::Badge.new(label: @run.status, tone: RunStatusTone.tone_for(@run))
+            render RunStatusTone.badge_for(@run)
             span(class: 'kit-active-slot-label') { @run.base_prompt.truncate(48) }
             span(class: 'kit-active-slot-duration') { RunDuration.label(@run) }
           end
-        end
-
-        # The first output carrying its image at full size — the slot is
-        # the close look; thumbnails belong to the rail below.
-        def image_url
-          output = @run.outputs.order(:id).detect { |candidate| candidate.image.attached? }
-          return unless output
-
-          Rails.application.routes.url_helpers.rails_blob_url(output.image, only_path: true)
         end
       end
     end

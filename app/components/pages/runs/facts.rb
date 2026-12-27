@@ -40,7 +40,7 @@ module Components
 
         def identity_entries(run)
           [
-            { label: 'Model', value: run.model.tr('_', ' ').capitalize },
+            { label: 'Model', value: Comfy::DiffusionModel.resolve_or_default(run.model).label },
             { label: 'Idea', value: run.base_prompt },
             { label: 'Expanded', value: run.expanded_prompt.presence || 'none' },
             { label: 'Seed', value: run.seed },

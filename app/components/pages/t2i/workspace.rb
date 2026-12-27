@@ -14,6 +14,7 @@ module Components
         # a nested hash every call site destructures.
         # :reek:LongParameterList -- the closed prop contract, keyword per
         # prop (same shape as Kit::Form's).
+        # rubocop:disable-next Metrics/MethodLength -- keyword per line IS the contract.
         def initialize(
           last_seed:,
           fold_states:,
@@ -23,6 +24,7 @@ module Components
           errors: {},
           lora_options: [],
           lora_words: {},
+          hidden_knobs: [],
           runs: []
         )
           super()
@@ -33,6 +35,7 @@ module Components
           @errors = errors
           @lora_options = lora_options
           @lora_words = lora_words
+          @hidden_knobs = hidden_knobs
           @runs = runs
           @rail_url = rail_url
         end
@@ -52,6 +55,7 @@ module Components
                 reset_url: '/t2i/runs/reset',
                 lora_options: @lora_options,
                 lora_words: @lora_words,
+                hidden_knobs: @hidden_knobs,
               ),
             )
             render Components::Kit::Lightbox.new

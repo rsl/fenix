@@ -14,6 +14,7 @@ Rails.application.routes.draw do
     patch "runs" => "runs#draft"
     post "runs/reset" => "runs#reset"
     post "runs/resume" => "runs#resume"
+    post "runs/clear" => "runs#clear"
     get "runs/:id" => "runs#show", as: :run
     get "loras/picker" => "loras#picker", as: :loras_picker
     get "loras/preview" => "loras#preview", as: :loras_preview

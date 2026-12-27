@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
-import { createConsumer } from '@rails/actioncable'
+import { RunSubscription } from 'controllers/run_subscription'
 
 // The lightbox's live path: any element carrying data-lightbox-url opens
 // the dialog — the capture-phase listener runs before Turbo's link
@@ -27,8 +27,7 @@ import { createConsumer } from '@rails/actioncable'
 // swap. One consumer, created lazily, follows the run being viewed.
 export default class extends Controller {
   connect() {
-    this.subscription = null
-    this.consumer = null
+    this.runSubscription = new RunSubscription()
     this.refreshPending = null
     this.onCaptureClick = (event) => {
       const trigger = event.target.closest('[data-lightbox-url]')
@@ -107,8 +106,7 @@ export default class extends Controller {
     this.element.removeEventListener('pointerup', this.onPointerUp)
     this.unsubscribeFromRun()
     this.clearRefreshPending()
-    this.consumer?.disconnect()
-    this.consumer = null
+    this.runSubscription.disconnect()
   }
 
   async open(url, { push: push = true } = {}) {
@@ -120,14 +118,16 @@ export default class extends Controller {
 
   // Step toward the newest run — the fragment's stamped newer neighbor.
   previous() {
-    const target = this.navTarget('lightboxPrevId')
-    if (target) this.show(this.fragmentUrl(target))
-    this.blurTapped()
+    this.step('lightboxPrevId')
   }
 
   // Step toward the oldest run — the fragment's stamped older neighbor.
   next() {
-    const target = this.navTarget('lightboxNextId')
+    this.step('lightboxNextId')
+  }
+
+  step(attribute) {
+    const target = this.navTarget(attribute)
     if (target) this.show(this.fragmentUrl(target))
     this.blurTapped()
   }
@@ -143,11 +143,9 @@ export default class extends Controller {
     // A stale selection overlay paints above the backdrop even mid-walk
     // (iOS) — clear it on every pane, not just the open.
     window.getSelection()?.removeAllRanges()
-    const response = await fetch(url, { headers: { accept: 'text/html' } })
-    if (!response.ok) return
-    const [stage, sidebar] = await this.split(response)
-    this.stageTarget.innerHTML = stage
-    this.sidebarTarget.innerHTML = sidebar
+    const fragment = await this.loadFragment(url)
+    if (!fragment) return
+    this.swapPanes(fragment)
     this.retryStageImage()
     this.currentRunId = this.runIdFromFragmentUrl(url)
     // The address is the run view — but only a real run id may reach
@@ -176,16 +174,11 @@ export default class extends Controller {
     this.unsubscribeFromRun()
     if (!runId) return
 
-    this.consumer ||= createConsumer()
-    this.subscription = this.consumer.subscriptions.create(
-      { channel: 'RunChannel', run_id: Number(runId) },
-      { received: (payload) => this.received(payload) },
-    )
+    this.runSubscription.subscribe('RunChannel', { run_id: Number(runId) }, (payload) => this.received(payload))
   }
 
   unsubscribeFromRun() {
-    this.subscription?.unsubscribe()
-    this.subscription = null
+    this.runSubscription.unsubscribe()
   }
 
   // Preview frames ride the same stream as stage facts — they are the
@@ -218,20 +211,18 @@ export default class extends Controller {
     const runId = this.currentRunId
     if (!runId) return
 
-    let response
+    let fragment
     try {
-      response = await fetch(this.fragmentUrl(runId), { headers: { accept: 'text/html' } })
+      fragment = await this.loadFragment(this.fragmentUrl(runId))
     } catch {
       return
     }
-    if (!response.ok) return
-    const [stage, sidebar] = await this.split(response)
+    if (!fragment) return
     if (this.currentRunId !== runId) return
 
     const selection = window.getSelection()
     const saved = this.sidebarSelection(selection)
-    this.stageTarget.innerHTML = stage
-    this.sidebarTarget.innerHTML = sidebar
+    this.swapPanes(fragment)
     if (saved) this.restoreSidebarSelection(selection, saved)
     this.retryStageImage()
     this.updateNav()
@@ -345,6 +336,18 @@ export default class extends Controller {
     const html = await response.text()
     const marker = html.indexOf('<!-- sidebar -->')
     return [html.slice(0, marker), html.slice(marker)]
+  }
+
+  async loadFragment(url) {
+    const response = await fetch(url, { headers: { accept: 'text/html' } })
+    if (!response.ok) return null
+    const [stage, sidebar] = await this.split(response)
+    return { stage, sidebar }
+  }
+
+  swapPanes({ stage, sidebar }) {
+    this.stageTarget.innerHTML = stage
+    this.sidebarTarget.innerHTML = sidebar
   }
 
   get stageTarget() {

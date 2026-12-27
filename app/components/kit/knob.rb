@@ -10,8 +10,6 @@ module Components
         seed: :render_seed,
       }.freeze
 
-      def self.humanize(value) = value.to_s.tr('_', ' ').capitalize
-
       def initialize(knob:, value:, name:, last_seed: nil, error: nil)
         super()
         @knob = knob
@@ -102,26 +100,48 @@ module Components
       end
 
       def render_random
+        action_button(title: 'Roll a fresh seed', action: 'kit--seed#random') { render_die_icon }
+      end
+
+      def render_clear
+        action_button(title: 'Clear the seed', action: 'kit--seed#clear') { render_clear_icon }
+      end
+
+      def render_reuse
+        action_button(
+          title: 'Reuse the last seed',
+          action: 'kit--seed#reuse',
+          data: { kit__seed_last_value: @last_seed.to_s },
+        ) { render_reuse_icon }
+      end
+
+      def action_button(title:, action:, data: {}, &block)
         button(
           type: 'button',
-          title: 'Roll a fresh seed',
-          aria: { label: 'Roll a fresh seed' },
+          title: title,
+          aria: { label: title },
           class: 'kit-knob-action',
-          data: { action: 'kit--seed#random' },
+          data: { action: action, **data },
         ) do
-          render_die_icon
+          block.call
         end
       end
 
       # SVG children render through the block's yielded Phlex::SVG instance —
       # bare element calls don't resolve on the component.
-      def render_die_icon
+      def action_icon(**attributes, &block)
         svg(
           viewBox: '0 0 16 16',
           class: 'kit-knob-action-icon',
-          fill: 'currentColor',
           aria: { hidden: 'true' },
+          **attributes,
         ) do |icon|
+          block.call(icon)
+        end
+      end
+
+      def render_die_icon
+        action_icon(fill: 'currentColor') do |icon|
           icon.circle(cx: '4.2', cy: '4.2', r: '1.5')
           icon.circle(cx: '11.8', cy: '4.2', r: '1.5')
           icon.circle(cx: '8', cy: '8', r: '1.5')
@@ -130,55 +150,14 @@ module Components
         end
       end
 
-      def render_clear
-        button(
-          type: 'button',
-          title: 'Clear the seed',
-          aria: { label: 'Clear the seed' },
-          class: 'kit-knob-action',
-          data: { action: 'kit--seed#clear' },
-        ) do
-          render_clear_icon
-        end
-      end
-
       def render_clear_icon
-        svg(
-          viewBox: '0 0 16 16',
-          class: 'kit-knob-action-icon',
-          fill: 'none',
-          stroke: 'currentColor',
-          stroke_width: '1.6',
-          aria: { hidden: 'true' },
-        ) do |icon|
+        action_icon(fill: 'none', stroke: 'currentColor', stroke_width: '1.6') do |icon|
           icon.path(d: 'M4 4 L12 12 M12 4 L4 12')
         end
       end
 
-      def render_reuse
-        button(
-          type: 'button',
-          title: 'Reuse the last seed',
-          aria: { label: 'Reuse the last seed' },
-          class: 'kit-knob-action',
-          data: {
-            action: 'kit--seed#reuse',
-            kit__seed_last_value: @last_seed.to_s,
-          },
-        ) do
-          render_reuse_icon
-        end
-      end
-
       def render_reuse_icon
-        svg(
-          viewBox: '0 0 16 16',
-          class: 'kit-knob-action-icon',
-          fill: 'none',
-          stroke: 'currentColor',
-          stroke_width: '1.6',
-          aria: { hidden: 'true' },
-        ) do |icon|
+        action_icon(fill: 'none', stroke: 'currentColor', stroke_width: '1.6') do |icon|
           icon.path(d: 'M7.25 3.5 4.25 6.5l3 3')
           icon.path(d: 'M4.25 6.5h6a2.75 2.75 0 0 1 0 5.5H7')
         end
@@ -187,7 +166,7 @@ module Components
       # Blank values fall back to the knob default for number and select; a
       # cleared field shows the default rather than an empty control. The seed
       # renders its raw value — blank stays blank.
-      def resolved_value = @value.presence || @knob.default
+      def resolved_value = @knob.resolve(@value)
     end
   end
 end

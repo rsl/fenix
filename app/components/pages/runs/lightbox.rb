@@ -10,25 +10,37 @@ module Components
       # shows a plain placeholder pane. The sidebar carries a header row —
       # run id, status, created stamp — then the grouped facts.
       class Lightbox < Base
+        # The history walk's two queries: the nearest newer (previous) and
+        # nearest older (next) run by id.
+        NEIGHBOR_QUERIES = {
+          newer: ->(runs, id) { runs.where(id: (id + 1)..).minimum(:id) },
+          older: ->(runs, id) { runs.where(id: ...id).maximum(:id) },
+        }.freeze
+
         def initialize(run:)
           super()
           @run = run
         end
 
         def view_template
-          figure(class: 'kit-lightbox-figure') do
-            if image_url
-              img(class: 'kit-lightbox-image', src: image_url, alt: @run.base_prompt)
-            else
-              p(class: 'kit-lightbox-empty') { empty_label }
-            end
-          end
+          output_pane
           comment { 'sidebar' }
           header_row
           render Components::Kit::Details.new(entries: Facts.for(@run))
         end
 
         private
+
+        def output_pane
+          url = OutputImage.image_url(@run)
+          figure(class: 'kit-lightbox-figure') do
+            if url
+              img(class: 'kit-lightbox-image', src: url, alt: @run.base_prompt)
+            else
+              p(class: 'kit-lightbox-empty') { empty_label }
+            end
+          end
+        end
 
         # The sidebar's header row: the bold run id, the status badge, the
         # created stamp right-aligned (chimera's header anatomy). The walk
@@ -39,12 +51,12 @@ module Components
           header(
             class: 'kit-lightbox-header',
             data: {
-              lightbox_prev_id: newer_neighbor,
-              lightbox_next_id: older_neighbor,
+              lightbox_prev_id: neighbor(:newer),
+              lightbox_next_id: neighbor(:older),
             },
           ) do
             span(class: 'kit-lightbox-run-id') { "##{ @run.id }" }
-            render Components::Kit::Badge.new(label: @run.status, tone: RunStatusTone.tone_for(@run))
+            render RunStatusTone.badge_for(@run)
             span(class: 'kit-lightbox-created') { Facts.created_label(@run) }
           end
         end
@@ -54,31 +66,15 @@ module Components
         # window is not the boundary. Failed runs stay out of the walk
         # (they carry no image to browse) and so do discarded tombstones.
         # nil is an end; the controller clamps.
-        def newer_neighbor
-          Comfy::Run.where(discarded_at: nil).where.not(status: 'failed')
-            .where(id: (@run.id + 1)..).minimum(:id)&.to_s
-        end
-
-        def older_neighbor
-          Comfy::Run.where(discarded_at: nil).where.not(status: 'failed')
-            .where(id: ...@run.id).maximum(:id)&.to_s
+        def neighbor(direction)
+          runs = Comfy::Run.where(discarded_at: nil).where.not(status: 'failed')
+          NEIGHBOR_QUERIES.fetch(direction).call(runs, @run.id)&.to_s
         end
 
         # A failed run's stage says so — the sidebar's Reason row carries
         # the why; the placeholder names the state, not a wait.
         def empty_label
           @run.failed? ? 'The run failed — no output' : 'No output yet'
-        end
-
-        # The first final output that actually carries its image at full
-        # size — the viewer pane is the truth check; thumbnails belong to
-        # the rail. Empty rows (a listener killed between create and
-        # attach) are walked past, not shown as missing.
-        def image_url
-          output = @run.outputs.order(:id).detect { |candidate| candidate.image.attached? }
-          return unless output
-
-          Rails.application.routes.url_helpers.rails_blob_url(output.image, only_path: true)
         end
       end
     end

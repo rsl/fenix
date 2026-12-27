@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus'
-import { createConsumer } from '@rails/actioncable'
+import { RunSubscription } from 'controllers/run_subscription'
 
 // The run rail's live path: subscribe to the rail's signal stream and
 // reload the frame on every fact. The frame's reload re-renders from the
@@ -11,11 +11,8 @@ export default class extends Controller {
   static targets = ['frame']
 
   connect() {
-    this.consumer = createConsumer()
-    this.subscription = this.consumer.subscriptions.create(
-      { channel: 'RunRailChannel' },
-      { received: () => this.queueReload() },
-    )
+    this.runSubscription = new RunSubscription()
+    this.runSubscription.subscribe('RunRailChannel', {}, () => this.queueReload())
     this.reloadPending = null
     this.onVisibilityChange = () => { if (document.visibilityState === 'visible') this.queueReload() }
     this.onFocus = () => this.queueReload()
@@ -32,8 +29,7 @@ export default class extends Controller {
     window.removeEventListener('focus', this.onFocus)
     this.element.removeEventListener('turbo:frame-load', this.onFrameLoad)
     this.element.removeEventListener('turbo:fetch-request-error', this.onFrameError)
-    this.subscription?.unsubscribe()
-    this.consumer?.disconnect()
+    this.runSubscription.disconnect()
     if (this.reloadPending) clearTimeout(this.reloadPending)
     this.clearRefreshing()
   }

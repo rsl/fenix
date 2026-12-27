@@ -1331,6 +1331,38 @@
     color: var(--kit-ink-muted);
   }
 
+  /* The clear control: one quiet POST row in the rail's notice area —
+     the page hands the url while waiting runs exist, absent url renders
+     nothing. Right-aligned so the button sits at the rail's edge. */
+  .kit-clear-control {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 0.75rem;
+  }
+
+  .kit-clear-control-form {
+    margin: 0;
+  }
+
+  .kit-clear-control-button {
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+    background: transparent;
+    color: var(--kit-ink-muted);
+    font-family: var(--kit-font-display);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .kit-clear-control-button:hover {
+    border-color: var(--kit-accent-pale);
+    color: var(--kit-accent-deep);
+  }
+
   /* The breaker pause banner: one quiet row inside the rail column,
      reason on the left, manual Resume on the right. */
   .kit-paused-notice {

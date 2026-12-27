@@ -12,12 +12,13 @@ module Components
     # src re-triggers the eager load and empties the frame (verified live
     # 2026-12-13); the live frame keeps its own src.
     class RunRail < Base
-      def initialize(entries:, url: nil, slot: nil, notice: nil)
+      def initialize(entries:, url: nil, slot: nil, notice: nil, clear_url: nil)
         super()
         @entries = entries
         @url = url
         @slot = slot
         @notice = notice
+        @clear_url = clear_url
       end
 
       def view_template
@@ -44,6 +45,7 @@ module Components
           class: 'kit-run-rail',
           data: { kit__run_rail_target: 'frame' },
         ) do
+          render ClearControl.new(url: @clear_url) if @clear_url
           render @notice if @notice
           render @slot if @slot
           entries_or_empty

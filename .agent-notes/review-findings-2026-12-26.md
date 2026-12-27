@@ -1,0 +1,62 @@
+---
+title: Review ledger — rsl-domain-core (full branch vs main + uncommitted work)
+status: done
+summary: Whole-branch review ledger for rsl-domain-core, 2026-12-26 — 54 findings with fix, dropped, or superseded verdicts; the same findings live in open-items.md
+---
+
+# Review ledger — rsl-domain-core (full branch vs main + uncommitted work)
+
+- app/models/comfy/mirror.rb:15 — box-supplied filename path traversal in Mirror.store — fix
+- config/routes.rb:3 — GoodJob dashboard mounted unconditionally and unauthenticated — dropped (not a real issue)
+- config/initializers/session_store.rb:7-9 — session cookie lacks secure flag; production force_ssl commented out — dropped (not a real issue)
+- app/models/comfy/run/t2i.rb:275-299 — posted LoRA names not validated against the model's library — fix
+- bin/dev:87,155 — Dir.pwd and dev_port interpolated into shell commands — fix
+- app/models/comfy/client.rb:102 — box error body stored on the run as status_reason — fix
+- bin/dev:289 — foreground server binds 0.0.0.0 on an unauthenticated app — dropped (not a real issue)
+- app/models/llm_expansion/base.rb:115 — bearer key over http with no scheme check — fix: loopback exemption (http only on loopback, https required elsewhere)
+- app/models/comfy/run/t2i.rb:200-231 — sampler tail defaults resolve from Krea2 spec, not the submitted model's preset — fix
+- app/components/kit/form.rb:198-199 — non-hash lora state raises 500 and poisons the draft — fix
+- app/controllers/t2i/runs_controller.rb:113-119 — apply_model_switch re-applies preset tail on every GET and wipes edits — fix
+- app/javascript/controllers/kit/model_controller.js:27 — model switch drops pending draft edits and races an in-flight PATCH — fix
+- app/models/comfy/form_spec/knob.rb:37-39 — a boolean false toggle resolves to the knob default — fix
+- app/models/concerns/comfy/run/deletion.rb:18-20,27-33 — discard!/discard_waiting! not idempotent — fix
+- app/javascript/controllers/kit/lora_cell_controller.js:24-30 — client paints LoRA meter segments without checking the active box — fix
+- app/components/kit/toggle_cell.rb:24-32 — toggle cell checkbox doesn't trigger paint — fix
+- app/controllers/t2i/runs_controller.rb:62-65 — jsonb key sorting drops LoRA chain order across draft reloads — fix
+- app/controllers/t2i/loras_controller.rb:95 — preview URLs omit the model param, 404ing non-default model previews — fix
+- app/models/comfy/box_listener.rb:102-109 — stale pinged_at can close a healthy socket at the next render — fix
+- app/components/pages/runs/active_slot.rb:17-50 — pages hand-write kit-* markup and an inline style — fix
+- .agent-notes/design/kit-binding.md — kit inventory drifted from shipped contracts — fix
+- app/components/pages/run_rail_entries.rb:49,52,55 — shared Pages::Runs modules hardcode t2i routes, spec, and prompt logic — fix
+- app/models/comfy/run/t2i.rb:11-36 — FORM_KEYS, PRESET_KEYS, and default model duplicate their single sources — superseded by diffusion-model redesign
+- app/models/comfy/form_spec/knob.rb:11-13 — Knob.registry and LoraChipCell removable: are dead API — fix
+- app/javascript/controllers/kit/lora_list_controller.js:146-163 — JS hand-builds LoRA cell and trigger-chip markup owned by Ruby components — fix
+- app/javascript/controllers/kit/lightbox_controller.js:333-339 — lightbox splits fragments on a literal HTML comment and ignores its target attributes — fix
+- app/controllers/application_controller.rb:14-46 — base controller carries t2i workspace lookups — fix
+- app/models/comfy/lora_library.rb:38-40 — form_props returns view-layer prop names — fix
+- .agent-notes/chimera-t2i-gaps.md:25 — stale claim that the model switch waits on a second model — fix
+- app/components/pages/runs/facts.rb:13 — hardcoded Eastern time zone and developer handle in tracked files — fix (both)
+- app/components/pages/run_rail_entries.rb:18 — RUNNING_STATUSES/QUEUED_STATUSES duplicate lifecycle/deletion constants — fix
+- app/controllers/application_controller.rb:42 — kit_folds cookie contract duplicated across server, JS, and Form — fix
+- app/components/kit/form.rb:208 — LoRA strength parsing and default duplicated between form and validation — fix
+- app/jobs/comfy/run_job.rb:82,137 — resume_rendering and resume_expanding repeat the gate/failure wrapper — fix
+- spec/requests/run_lightbox_spec.rb:42 — spec fixtures and the LoraLibrary stub duplicate RunHelpers — fix
+- app/models/comfy/run.rb:18-20 — final_output re-queries outputs and N+1s on attachment checks — fix
+- app/models/comfy/lora_library.rb:51-59 — LAST_GOOD_KEY written on every cache read — fix
+- app/models/fenix/signals.rb:23-25 — base64 preview frames persist to solid_cable_messages at 2/sec — fix
+- app/models/comfy/box_listener.rb:171-174 — relay_preview queries Postgres before the throttle check — fix
+- app/controllers/t2i/runs_controller.rb:69-71 — draft_values runs 3-4 t2i_drafts SELECTs per workspace GET — fix
+- app/javascript/controllers/kit/lora_list_controller.js:102-121 — syncTriggers rebuilds the whole trigger list and drops focus — fix
+- app/controllers/t2i/loras_controller.rb:19-33 — each preview tile does a library scan and an uncached box fetch — fix
+- app/components/pages/runs/rail.rb:31-53 — rail frame reload issues 5+ queries including breaker writes on GET — fix
+- app/controllers/application_controller.rb:21-23 — last_seed runs a separate comfy_runs query per workspace render — fix
+- db/schema.rb:216-222 — draft sweep job scans t2i_drafts on updated_at without an index — fix
+- app/models/pipeline/breakers.rb:17 — Breakers, LoraLibrary, and HttpTransport have no specs — fix
+- app/components/kit/base.rb:17 — render_csrf_token has no assertion; tests disable forgery protection — fix
+- spec/models/comfy/box_listener_spec.rb:58 — a box_listener example can't fail, and watchdog/store are untested — fix
+- spec/models/comfy/diffusion_model_spec.rb:33 — six new diffusion model siblings unspecced; voice assertion restates implementation — superseded by diffusion-model redesign
+- spec/features/model_switch_spec.rb:40 — the unknown-model feature example can't fail — fix
+- spec/features/lora_picker_spec.rb:43 — picker cookie claim unasserted; LorasController has no request spec — fix
+- app/models/comfy/run.rb:18 — final_output's attachment-less-row edge case has no spec — fix
+- app/javascript/controllers/run_subscription.js:7 — run_subscription.js and the live-refresh paths have no coverage — fix
+- spec/models/comfy/run/deletion_spec.rb:9 — deletion_spec claims four statuses but only discards a queued run — fix

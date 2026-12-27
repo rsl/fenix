@@ -12,6 +12,13 @@ module Comfy
 
     validates :status, presence: true
 
+    # The first output that actually carries its image — a listener killed
+    # between create and attach strands a row with no blob (the run-38
+    # corruption class), and it must not shadow a later good output.
+    def final_output
+      outputs.order(:id).detect { |candidate| candidate.image.attached? }
+    end
+
     # The work durations — queue time never counts. `duration` spans the
     # whole claimed leg; the split: the LLM owns claim → rendering begins,
     # the box owns rendering → terminal. A run with no expander has both

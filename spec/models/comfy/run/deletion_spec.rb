@@ -3,15 +3,10 @@
 require 'rails_helper'
 
 RSpec.describe Comfy::Run::Deletion do
-  let(:run) do
-    Comfy::Run::T2I.create!(
-      base_prompt: 'a lighthouse in fog',
-      params: Comfy::Run::T2I::ParametersCoder.default,
-    )
-  end
+  let(:run) { create_run }
 
   describe 'discard' do
-    it 'allows queued, done, and failed runs' do
+    it 'allows queued, pending, done, and failed runs' do
       run.discard!
 
       expect(run.reload).to be_discarded
@@ -19,7 +14,7 @@ RSpec.describe Comfy::Run::Deletion do
     end
 
     it 'refuses a working run that owes the box its completion' do
-      run.transition_to!('pending')
+      run.transition_to!('expanding')
 
       expect do
         run.discard!
@@ -40,12 +35,7 @@ RSpec.describe Comfy::Run::Deletion do
   end
 
   describe 'purge' do
-    let(:other_run) do
-      Comfy::Run::T2I.create!(
-        base_prompt: 'a lighthouse in fog',
-        params: Comfy::Run::T2I::ParametersCoder.default,
-      )
-    end
+    let(:other_run) { create_run }
 
     it 'refuses a run that was never discarded' do
       expect do

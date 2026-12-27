@@ -77,10 +77,7 @@ module Comfy
     def resume_rendering(run)
       return fail_stranded(run) if run.prompt_id.blank?
 
-      history = await_completion(run)
-      Comfy::BoxListener.store_history_outputs(run, history)
-      run.complete!
-      Pipeline::Breakers.record_success
+      await_and_complete(run)
       Gate.dispatch_next
     rescue StandardError => error
       settle_failure(run, error)
@@ -92,6 +89,15 @@ module Comfy
     def fail_stranded(run)
       run.fail!(STRANDED_CLAIM)
       Gate.dispatch_next
+    end
+
+    # The completion ritual both walks share: await the settled history,
+    # store its outputs, complete the run, and reset the box breaker.
+    def await_and_complete(run)
+      history = await_completion(run)
+      Comfy::BoxListener.store_history_outputs(run, history)
+      run.complete!
+      Pipeline::Breakers.record_success
     end
 
     def claim_and_dispatch(run)
@@ -120,10 +126,7 @@ module Comfy
 
       prompt_id = Client.submit(graph_payload(run))
       run.render_with_prompt!(prompt_id)
-      history = await_completion(run)
-      Comfy::BoxListener.store_history_outputs(run, history)
-      run.complete!
-      Pipeline::Breakers.record_success
+      await_and_complete(run)
     end
 
     # A job killed mid-expansion (worker restart) lands here: the walk

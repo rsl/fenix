@@ -5,7 +5,20 @@
 module Comfy
   class Run
     module Deletion
-      DISCARDABLE_STATUSES = %w[queued done failed].freeze
+      extend ActiveSupport::Concern
+
+      # Queued runs owe nothing; paused runs hold nothing (the breaker
+      # parks them, resume re-queues) — both discard. A working run owes
+      # the box its completion; a finished one keeps its tombstone story.
+      DISCARDABLE_STATUSES = %w[queued pending done failed].freeze
+      # The rail's "waiting" family — the states a clear sweeps.
+      WAITING_STATUSES = %w[queued pending].freeze
+
+      class_methods do
+        def discard_waiting!
+          where(status: WAITING_STATUSES).find_each(&:discard!)
+        end
+      end
 
       def discardable?
         DISCARDABLE_STATUSES.include?(status)

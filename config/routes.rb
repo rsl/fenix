@@ -20,6 +20,15 @@ Rails.application.routes.draw do
     get "loras/preview" => "loras#preview", as: :loras_preview
   end
 
+  # The diffusion catalog and its wizard: families are edited in place
+  # (name), models register from scanned files, edit, and retire as
+  # tombstones. Scan drops the discovery cache so the next read refetches.
+  resources :families, only: %i[index show edit update]
+  resources :models, only: %i[index create edit update] do
+    collection { post :scan }
+    member { post :retire }
+  end
+
   # Reveal health status on /up that returns 200 if the app boots with no exceptions, otherwise 500.
   get "up" => "rails/health#show", as: :rails_health_check
 

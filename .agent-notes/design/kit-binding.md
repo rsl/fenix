@@ -6,9 +6,9 @@ title: Kit binding styleguide
 
 # Kit binding styleguide
 
-The law before the inventory: **every surface renders kit components and nothing else.** Pages (`Components::Pages::*` under `app/components/pages/`) compose `Components::Kit::*` (the kit — `app/components/kit/`) and never hand-write structural markup, never reach for helpers that return HTML, never inline styles. If the kit can't express something, that is a kit-extension event — the need is proposed into this document before a component exists, never special-cased around. Any PR that touches a page and needed a new kit piece updates this doc in the same PR.
+The law before the inventory: **every surface renders kit components and nothing else.** Pages (`Components::Pages::*` under `app/components/pages/`) compose `Components::Kits::*` (the kit — `app/components/kits/`) and never hand-write structural markup, never reach for helpers that return HTML, never inline styles. If the kit can't express something, that is a kit-extension event — the need is proposed into this document before a component exists, never special-cased around. Any PR that touches a page and needed a new kit piece updates this doc in the same PR.
 
-Naming note: the build plan says `Kit::`; the constants spell `Components::Kit::` because the kit lives under phlex-rails' standard `app/components/` root. The concept and the law are unchanged — "the kit" always means `Components::Kit::*`.
+Naming note: the kit's constants spell `Components::Kits::*` and live under `app/components/kits/`. The concept and the law are unchanged — "the kit" always means `Components::Kits::*`.
 
 ## Laws
 
@@ -25,7 +25,7 @@ Naming note: the build plan says `Kit::`; the constants spell `Components::Kit::
 ## Inventory — v1
 
 ### `Components::Kit::PageShell`
-The whole document and the app's layout. Props: `title:` (default `"Fenix"`). Owns doctype, head (metas, csrf/csp, favicons, the `tailwind` stylesheet with turbo tracking, importmap tags; the PWA manifest link stays disabled until the manifest ships), body chrome (`kit-shell`, brand header `kit-brand`), and yields content into `kit-shell-main`.
+The whole document and the app's layout. Props: `title:` (default `"Fenix"`). Owns doctype, head (metas, csrf/csp, favicons, the `tailwind` stylesheet with turbo tracking, importmap tags; the PWA manifest link stays disabled until the manifest ships), body chrome (`kit-shell`, brand header `kit-brand` with the `kit-shell-nav` beside it — three `kit-shell-nav-link` links to `/t2i`, `/families`, `/models`), and yields content into `kit-shell-main`.
 
 ### `Components::Kit::Fold`
 Collapsible section. Props: `label:`, `open:` (default false), `summary:` (String or nil — the collapsed face's muted meta line, computed by the page and rendered verbatim on the trigger), `scope:` (String or nil — the form scope the fold controller keys persisted fold state under). Renders `kit-fold` with a `kit-fold-trigger` button and `kit-fold-content` region. Stimulus controller `kit--fold` (files: `fold.rb`, `controllers/kit/fold_controller.js`) toggles `hidden` on the content target and `aria-expanded` on the trigger. Form groups render as Folds, open state from the spec.
@@ -34,7 +34,7 @@ Collapsible section. Props: `label:`, `open:` (default false), `summary:` (Strin
 One labeled field. Props: `knob:` (a `Comfy::FormSpec::Knob` kind instance), `value:` (may be nil), `name:` (flat field name — the spec guarantees key uniqueness). Dispatches per kind: `:text` → textarea (`rows:`, default 2 when the spec gives none) or text input; `:number` → number input from `knob.bounds` and `knob.step`; `:select` → select from `knob.options`, options humanized, with the spec's optional `labels:` map (keys must name declared options) overriding the humanized text — `Comfy::FormSpec::T2I` declares the sampler/scheduler maps beside their option lists ("DPM++ 2M", "Karras"), and `Pages::Runs::Facts` reads the same map for the read side. Blank values fall back to the knob's default (number/select); an optional knob is marked in the label (`kit-knob-optional`). Unknown kind → `ArgumentError`.
 
 ### `Components::Kit::Form`
-The only consumer of a form spec. Props: `spec:` (a frozen `Comfy::FormSpec`), `values:` (Hash, default `{}`), `url:` (String or nil, default nil), `errors:` (Hash keyed by knob key, default `{}`), `hidden_knobs:` (array of knob keys, default `[]` — hidden knobs never render, in fold bodies and inline groups, while cell chunking stays as-is and summary lines still read the spec's summary keys), `model_switch:` (boolean, default false — a live form with it adds the `kit--model` controller to the form element), plus the pass-throughs `last_seed:` and `fold_states:`. Each spec group renders as a Fold; each knob as a Knob with `name` = the knob key. Submit button renders only when `url:` is present; an entry in `errors:` renders the error note under that knob.
+The only consumer of a form spec. Props: `spec:` (a frozen `Comfy::FormSpec`), `values:` (Hash, default `{}`), `url:` (String or nil, default nil), `errors:` (Hash keyed by knob key, default `{}`), `hidden_knobs:` (array of knob keys, default `[]` — hidden knobs never render, in fold bodies and inline groups, while cell chunking stays as-is and summary lines still read the spec's summary keys), `model_switch:` (boolean, default false — a live form with it adds the `kit--model` controller to the form element), `draft:` (boolean, default true — when false `form_data` returns `{}` and no `kit--draft`, `kit--enter`, or `kit--model` controller attribute renders), `submit_label:` (String, default `'Submit'` — the submit button's text), `method:` (String or nil, default nil — when present a hidden `_method` input renders right after the CSRF token in a live form), plus the pass-throughs `last_seed:` and `fold_states:`. Each spec group renders as a Fold; each knob as a Knob with `name` = the knob key. Submit button renders only when `url:` is present; an entry in `errors:` renders the error note under that knob.
 
 ### `Components::Kit::Knob` (error note)
 Added with the submission seam: prop `error:` (String or nil) — when present, renders `kit-knob-error` (small mono, deep clay) under the control. The form feeds it from its `errors:` prop; the bounced-submit re-render is the consumer.
@@ -44,6 +44,12 @@ A status chip. Props: `label:`, `tone:` (`:neutral` default; `:active`, `:done`,
 
 ### `Components::Kit::Details`
 The read-side companion to the form — a label/value list for a record's facts. Props: `entries:` (array of `{ label:, value: }` hashes). Renders `kit-details` rows collapsing their borders.
+
+### `Components::Kits::Table`
+A catalog table. Props: `columns:` (Array of String), `rows:` (Array of `{ cells: Array<String>, href: String or nil }`), `empty:` (String, default `'Nothing here yet.'`). Renders `table.kit-table` with `thead` (`tr` of `th.kit-table-head`) and `tbody` rows (`tr.kit-table-row`, `td.kit-table-cell`); a non-nil `href` links the first cell's text inside `a.kit-table-link`, other cells stay text. Empty rows render `p.kit-table-empty` with the empty text and no table.
+
+### `Components::Kits::Link`
+A quiet text link. Props: `label:` (String), `href:` (String). Renders `a.kit-link` with the href and label text.
 
 ### `Components::Kit::ClearControl`
 The quiet clear control. Props: `url:` (String, the POST route that sweeps waiting runs). Renders `kit-clear-control` (a flex row, button right-aligned) holding a raw `form` (`method: post`, `kit-clear-control-form`, `data-turbo-frame="_top"`) with a hidden `authenticity_token` input (same guard as `PausedNotice#render_csrf_token` — standalone spec renders have no view context) and a `kit-clear-control-button` submit button labeled `Clear`. The kit carries no waiting vocabulary: the page passes the url only while waiting runs exist, and `RunRail` renders the control only when `clear_url:` is present. `data-turbo-frame="_top"` makes the submit escape the rail's turbo-frame so the redirect renders the full page.

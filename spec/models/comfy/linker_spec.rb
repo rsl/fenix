@@ -5,13 +5,14 @@ require 'rails_helper'
 RSpec.describe Comfy::Linker do
   subject(:graph) do
     described_class.call(
-      Comfy::Composition::T2I,
-      model: Comfy::DiffusionModel::Krea2,
+      Comfy::Compositions::T2I,
+      model: krea_2,
       knobs: knobs,
       params: params,
     )
   end
 
+  let(:krea_2) { Comfy::Model.resolve('krea_2') }
   let(:knobs) { { width: 1024, height: 1024 } }
   let(:params) do
     {
@@ -24,9 +25,9 @@ RSpec.describe Comfy::Linker do
   it 'keys nodes by stable stage.node ids' do
     expect(graph.keys).to eq(%w[
       load.unet load.turbo load.filterbypass load.enhancer load.clip load.vae
+      sample.model_sampling sample.positive sample.negative
+      sample.guider sample.noise sample.sampler_select sample.scheduler sample.sampler
       latent.empty_latent
-      sample.model_sampling sample.encode_positive sample.encode_negative
-      sample.guider sample.noise sample.sampler_select sample.sigmas sample.sample
       decode.decode
       save.metadata save.save
     ])
@@ -52,50 +53,50 @@ RSpec.describe Comfy::Linker do
 
   it 'resolves consumed ports to wired node ids and output slots' do
     expect(graph['sample.model_sampling'][:inputs][:model]).to eq(['load.enhancer', 0])
-    expect(graph['sample.encode_positive'][:inputs][:clip]).to eq(['load.clip', 0])
+    expect(graph['sample.positive'][:inputs][:clip]).to eq(['load.clip', 0])
     expect(graph['decode.decode'][:inputs][:vae]).to eq(['load.vae', 0])
     expect(graph['save.save'][:inputs][:images]).to eq(['decode.decode', 0])
   end
 
   it 'resolves intra-component references inside the stage' do
     expect(graph['sample.guider'][:inputs][:model]).to eq(['sample.model_sampling', 0])
-    expect(graph['sample.sample'][:inputs][:noise]).to eq(['sample.noise', 0])
-    expect(graph['sample.sample'][:inputs][:latent_image]).to eq(['latent.empty_latent', 0])
+    expect(graph['sample.sampler'][:inputs][:noise]).to eq(['sample.noise', 0])
+    expect(graph['sample.sampler'][:inputs][:latent_image]).to eq(['latent.empty_latent', 0])
   end
 
-  it 'fills knobs and params, preset underneath the run' do
+  it 'fills knobs and params, voice defaults underneath the run' do
     expect(graph['latent.empty_latent'][:inputs]).to include(width: 1024, height: 1024)
-    expect(graph['sample.encode_positive'][:inputs][:text]).to eq('a lighthouse at dusk')
+    expect(graph['sample.positive'][:inputs][:text]).to eq('a lighthouse at dusk')
     expect(graph['sample.guider'][:inputs][:cfg]).to eq(1.0)
     expect(graph['sample.model_sampling'][:inputs][:shift]).to eq(0.9)
   end
 
-  it 'lets the run override preset values' do
+  it 'lets the run override voice defaults' do
     overridden = described_class.call(
-      Comfy::Composition::T2I,
-      model: Comfy::DiffusionModel::Krea2,
+      Comfy::Compositions::T2I,
+      model: krea_2,
       knobs: knobs,
       params: params.merge(steps: 30),
     )
 
-    expect(overridden['sample.sigmas'][:inputs][:steps]).to eq(30)
+    expect(overridden['sample.scheduler'][:inputs][:steps]).to eq(30)
   end
 
   it 'raises on a missing knob or param and on unwired consumption' do
     expect do
-      described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: { width: 1024 }, params: params)
+      described_class.call(Comfy::Compositions::T2I, model: krea_2, knobs: { width: 1024 }, params: params)
     end.to raise_error(ArgumentError, /unknown knob :height/)
 
     expect do
-      described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs, params: params.except(:seed))
+      described_class.call(Comfy::Compositions::T2I, model: krea_2, knobs: knobs, params: params.except(:seed))
     end.to raise_error(ArgumentError, /unknown param :seed/)
   end
 
   describe 'a checkpoint-family model' do
     subject(:checkpoint_graph) do
       described_class.call(
-        Comfy::Composition::T2I,
-        model: Comfy::DiffusionModel::HomoSimileNaixl,
+        Comfy::Compositions::T2I,
+        model: Comfy::Model.resolve('homosimile_naixl'),
         knobs: knobs,
         params: params,
       )
@@ -111,12 +112,13 @@ RSpec.describe Comfy::Linker do
 
     it 'feeds guider and sigmas the wired model — the load stage through the empty lora pass-through' do
       expect(checkpoint_graph['sample.guider'][:inputs][:model]).to eq(['load.checkpoint', 0])
-      expect(checkpoint_graph['sample.sigmas'][:inputs][:model]).to eq(['load.checkpoint', 0])
-      expect(checkpoint_graph['sample.encode_positive'][:inputs][:clip]).to eq(['load.checkpoint', 1])
+      expect(checkpoint_graph['sample.scheduler'][:inputs][:model]).to eq(['load.checkpoint', 0])
+      expect(checkpoint_graph['sample.positive'][:inputs][:clip]).to eq(['load.checkpoint', 1])
     end
   end
 
-  describe 'the loose-LoRA chain' do    let(:loras) do
+  describe 'the loose-LoRA chain' do
+    let(:loras) do
       [
         { name: 'krea 2/style/first.safetensors', strength: 0.8 },
         { name: 'krea 2/character/second.safetensors', strength: 1.0 },
@@ -128,7 +130,7 @@ RSpec.describe Comfy::Linker do
     end
 
     it 'chains one LoraLoader per lora in run order, fed from the load stage' do
-      chained = described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs, params: params.merge(loras: loras))
+      chained = described_class.call(Comfy::Compositions::T2I, model: krea_2, knobs: knobs, params: params.merge(loras: loras))
 
       expect(chained.keys).to include('loras.lora_0', 'loras.lora_1')
       expect(chained['loras.lora_0'][:inputs]).to include(
@@ -146,7 +148,7 @@ RSpec.describe Comfy::Linker do
         strength_clip: 1.0,
       )
       expect(chained['sample.model_sampling'][:inputs][:model]).to eq(['loras.lora_1', 0])
-      expect(chained['sample.encode_positive'][:inputs][:clip]).to eq(['loras.lora_1', 1])
+      expect(chained['sample.positive'][:inputs][:clip]).to eq(['loras.lora_1', 1])
     end
   end
 
@@ -169,7 +171,7 @@ RSpec.describe Comfy::Linker do
     end
 
     it 'chains all four stages when every toggle is on, ending in the save' do
-      finished = described_class.call(Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs, params: params.merge(all_on))
+      finished = described_class.call(Comfy::Compositions::T2I, model: krea_2, knobs: knobs, params: params.merge(all_on))
 
       expect(finished.keys).to include(
         'sharpen.sharpening', 'halation.halation', 'grain.grain', 'dither.dither',
@@ -188,9 +190,10 @@ RSpec.describe Comfy::Linker do
       )
       expect(finished['save.save'][:inputs][:images]).to eq(['dither.dither', 0])
     end
+
     it 'splices an off stage out of the middle of the chain' do
       spliced = described_class.call(
-        Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs,
+        Comfy::Compositions::T2I, model: krea_2, knobs: knobs,
         params: params.merge(all_on.except(:halation_on)),
       )
 
@@ -201,7 +204,7 @@ RSpec.describe Comfy::Linker do
 
     it 'splices the head off — halation consumes the decode directly' do
       headless = described_class.call(
-        Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs,
+        Comfy::Compositions::T2I, model: krea_2, knobs: knobs,
         params: params.merge(all_on.except(:sharpen_on)),
       )
 
@@ -211,7 +214,7 @@ RSpec.describe Comfy::Linker do
 
     it 'splices the tail off — save consumes the last live stage' do
       tailless = described_class.call(
-        Comfy::Composition::T2I, model: Comfy::DiffusionModel::Krea2, knobs: knobs,
+        Comfy::Compositions::T2I, model: krea_2, knobs: knobs,
         params: params.merge(all_on.except(:dither_on)),
       )
 

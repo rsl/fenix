@@ -15,7 +15,7 @@ module Components
         end
 
         def view_template
-          render Components::Kit::RunRail.new(
+          render Components::Kits::RunRail.new(
             entries: RunRailEntries.for(@runs),
             url: @url,
             slot: (ActiveSlot.new(run: active_run) if active_run),
@@ -29,17 +29,17 @@ module Components
         # The rail's clear control renders only while a waiting run exists
         # — queued or breaker-paused, the same live scope the rail reads.
         def clear_url
-          '/t2i/runs/clear' if live_scope.exists?(status: Comfy::Run::Deletion::WAITING_STATUSES)
+          '/t2i/runs/clear' if live_scope.exists?(status: Comfy::Runs::Deletion::WAITING_STATUSES)
         end
 
         # The breaker pause banner rides inside the rail's frame so it
         # appears and clears live with the run signals. Nil while dispatch
         # is open — no notice, no dead control.
         def paused_notice
-          pause_reason = Pipeline::Breakers.pause_reason
+          pause_reason = Pipelines::Breakers.pause_reason
           return unless pause_reason
 
-          Components::Kit::PausedNotice.new(reason: pause_reason, resume_url: '/t2i/runs/resume')
+          Components::Kits::PausedNotice.new(reason: pause_reason, resume_url: '/t2i/runs/resume')
         end
 
         # The pinned run, picked from the records — never from the rail's

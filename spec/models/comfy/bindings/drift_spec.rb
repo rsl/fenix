@@ -38,7 +38,7 @@ RSpec.describe Comfy::Bindings::Drift do
 
   it 'flags a ghost class_type when /object_info lacks the binding' do
     unknown = Class.new(Comfy::Node) do
-      def self.name = 'Comfy::Node::GhostTest'
+      def self.name = 'Comfy::Nodes::GhostTest'
       def self.class_type = 'NotARealNode'
       def self.inputs = []
       def self.widgets = []
@@ -49,7 +49,7 @@ RSpec.describe Comfy::Bindings::Drift do
 
     expect(findings).to include(
       category: :ghost_class_type,
-      binding: 'Comfy::Node::GhostTest',
+      binding: 'Comfy::Nodes::GhostTest',
       detail: a_string_including('NotARealNode'),
     )
   end
@@ -63,28 +63,28 @@ RSpec.describe Comfy::Bindings::Drift do
       },
     )
 
-    findings = described_class.call([Comfy::Node::VAELoader], stale)
+    findings = described_class.call([Comfy::Nodes::VAELoader], stale)
 
     expect(findings).to include(
       category: :slot_drift,
-      binding: 'Comfy::Node::VAELoader',
+      binding: 'Comfy::Nodes::VAELoader',
       detail: a_string_including('"vae_name"'),
     )
   end
 
   it 'notes optional slots our binding binds as informational' do
-    findings = described_class.call([Comfy::Node::CLIPLoader], object_info)
+    findings = described_class.call([Comfy::Nodes::CLIPLoader], object_info)
 
     expect(findings).to include(
       category: :optional_slot,
-      binding: 'Comfy::Node::CLIPLoader',
+      binding: 'Comfy::Nodes::CLIPLoader',
       detail: a_string_including('device'),
     )
   end
 
   it 'flags a binding that connects nothing' do
     hollow = Class.new(Comfy::Node) do
-      def self.name = 'Comfy::Node::HollowTest'
+      def self.name = 'Comfy::Nodes::HollowTest'
       def self.class_type = 'HollowTest'
       def self.inputs = []
       def self.widgets = []
@@ -94,7 +94,7 @@ RSpec.describe Comfy::Bindings::Drift do
     findings = described_class.call([hollow], object_info)
 
     expect(findings).to include(
-      a_hash_including(category: :empty_binding, binding: 'Comfy::Node::HollowTest'),
+      a_hash_including(category: :empty_binding, binding: 'Comfy::Nodes::HollowTest'),
     )
   end
 

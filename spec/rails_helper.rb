@@ -54,6 +54,8 @@ begin
 rescue ActiveRecord::PendingMigrationError => e
   abort e.to_s.strip
 end
+
+DiffusionSeed.load!
 RSpec.configure do |config|
   config.include RunHelpers
 

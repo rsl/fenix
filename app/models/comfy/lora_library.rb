@@ -6,7 +6,7 @@
 # and no trigger chips, never an error. Layout mirrors chimera's
 # ComfyLoraLibrary, proven against this same box's plugin.
 module Comfy
-  class LoraLibrary
+  class LoRALibrary
     CACHE_KEY = 'fenix/lora_manager/library/4'
     LAST_GOOD_KEY = 'fenix/lora_manager/library/last-good'
     CACHE_TTL = 15.minutes
@@ -16,7 +16,7 @@ module Comfy
     # the add-LoRA options for one diffusion model.
     # :reek:NilCheck -- nil is a real state here — a model with no root
     # takes no LoRAs; the check is the domain logic.
-    def self.for_model(model, client=Comfy::Client)
+    def self.for_model(model, client=Comfy::Clients)
       root = model.lora_folder_root
       return [] if root.nil?
 
@@ -35,11 +35,11 @@ module Comfy
 
     # The two views the form's LoRAs fold consumes, in one call — the
     # controllers pass this straight into the page as **props.
-    def self.form_props(model, client=Comfy::Client)
+    def self.form_props(model, client=Comfy::Clients)
       { lora_options: for_model(model, client), lora_words: trained_words_by_name(client) }
     end
 
-    def self.trained_words_by_name(client=Comfy::Client)
+    def self.trained_words_by_name(client=Comfy::Clients)
       (library(client) || []).each_with_object({}) do |item, words|
         words[item[:name]] = item[:words] if item[:words].present?
       end
@@ -108,7 +108,7 @@ module Comfy
     # keeps the old copy.
     def fetch_library
       collect_pages
-    rescue Comfy::Client::Unavailable, Comfy::Client::Error, JSON::ParserError
+    rescue Comfy::Clients::Unavailable, Comfy::Clients::Error, JSON::ParserError
       nil
     end
 

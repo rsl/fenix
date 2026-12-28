@@ -10,7 +10,7 @@ module T2I
     HOT_FOLDERS = ['krea 2/character', 'krea 2/style'].freeze
 
     def picker
-      render Components::Kit::LoraPickerPanel.new(**panel_props)
+      render Components::Kits::LoRAPickerPanel.new(**panel_props)
     end
 
     # A tile's preview image, proxied from the box. The preview path comes
@@ -21,7 +21,7 @@ module T2I
       return head :not_found if item.blank? || item[:preview_path].blank?
 
       send_preview(item[:preview_path])
-    rescue Comfy::Client::Unavailable, Comfy::Client::Error
+    rescue Comfy::Clients::Unavailable, Comfy::Clients::Error
       head :not_found
     end
 
@@ -29,7 +29,7 @@ module T2I
 
     def send_preview(preview_path)
       expires_in 1.day, public: true
-      send_data Comfy::Client.fetch_preview(preview_path),
+      send_data Comfy::Clients.fetch_preview(preview_path),
         type: content_type_for(preview_path), disposition: 'inline'
     end
 
@@ -37,11 +37,11 @@ module T2I
     # carries the form's current model); an absent or unknown name falls
     # back to the default model.
     def model
-      Comfy::DiffusionModel.resolve_or_default(params[:model])
+      Comfy::Model.resolve_or_default(params[:model])
     end
 
     def library_items
-      Comfy::LoraLibrary.for_model(model)
+      Comfy::LoRALibrary.for_model(model)
     end
 
     def panel_props
@@ -54,7 +54,7 @@ module T2I
         items: visible_items(items, active).map { |item| tile_entry(item) },
         active_folder: active,
         total: items.size,
-        available: Comfy::LoraLibrary.library(Comfy::Client).present?,
+        available: Comfy::LoRALibrary.library(Comfy::Clients).present?,
       }
     end
 
@@ -74,7 +74,7 @@ module T2I
     def visible_items(items, folder)
       return items if folder.blank?
 
-      Comfy::LoraLibrary.in_folder(items, folder)
+      Comfy::LoRALibrary.in_folder(items, folder)
     end
 
     def folder_tree(items)

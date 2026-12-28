@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'The seed controls', :js, type: :feature do
-  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+  before { allow(Comfy::LoRALibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
 
   it 'rolls a fresh seed, clears it, and reuses the last run seed' do
     create_run(base_prompt: 'the last run', seed: '12345')

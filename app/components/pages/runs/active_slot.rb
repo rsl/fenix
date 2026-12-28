@@ -52,7 +52,7 @@ module Components
         # The stored render dimensions — width over height as a CSS
         # ratio; a non-t2i run falls back to the square.
         def aspect_ratio
-          return '1 / 1' unless @run.is_a?(Comfy::Run::T2I)
+          return '1 / 1' unless @run.is_a?(Comfy::Runs::T2I)
           return '1 / 1' if @run.params.height.zero?
 
           Rational(@run.params.width, @run.params.height).to_s

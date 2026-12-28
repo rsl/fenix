@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Submitting a t2i run', :js, type: :feature do
-  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+  before { allow(Comfy::LoRALibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
 
   it 'fills the form across folds and lands the queued run with its knobs on the rail' do
     visit '/t2i'
@@ -48,8 +48,8 @@ RSpec.describe 'Submitting a t2i run', :js, type: :feature do
   end
 
   it 'completes through the stubbed box and the done tile opens the lightbox' do
-    allow(Comfy::Client).to receive(:submit).and_return('pid-1')
-    allow(Comfy::Client).to receive(:history).and_return(
+    allow(Comfy::Clients).to receive(:submit).and_return('pid-1')
+    allow(Comfy::Clients).to receive(:history).and_return(
       'pid-1' => {
         'status' => { 'status_str' => 'success', 'completed' => true },
         'outputs' => { '9' => { 'images' => [{ 'filename' => 'frame.png' }] } },
@@ -58,7 +58,7 @@ RSpec.describe 'Submitting a t2i run', :js, type: :feature do
     allow(Comfy::BoxListener).to receive(:store_history_outputs) do |run, _entry|
       attach_output_image(run, node_id: '9')
     end
-    allow(Pipeline::Breakers).to receive_messages(check_dispatch!: nil, record_success: nil)
+    allow(Pipelines::Breakers).to receive_messages(check_dispatch!: nil, record_success: nil)
 
     visit '/t2i'
     fill_in 'Idea', with: 'a lighthouse in fog'

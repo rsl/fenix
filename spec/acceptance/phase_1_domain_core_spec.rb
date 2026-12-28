@@ -8,7 +8,7 @@ require 'rails_helper'
 # name which piece broke when it goes red.
 RSpec.describe 'Phase 1 — domain core' do
   it 'walks a run through every state and refuses illegal moves' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
 
     expect(run).to be_queued
 
@@ -20,7 +20,7 @@ RSpec.describe 'Phase 1 — domain core' do
   end
 
   it 'parks a queued run into pending and manual resume returns it — paused runs never dispatch' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     run.transition_to!('pending', reason: 'dispatch is paused')
 
     expect do
@@ -35,14 +35,14 @@ RSpec.describe 'Phase 1 — domain core' do
   end
 
   it 'can skip expansion on the legal path' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     run.transition_to!('rendering')
 
     expect(run).to be_rendering
   end
 
   it 'fails honestly — a reason is required and kept' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     run.transition_to!('rendering')
 
     expect { run.transition_to!('failed') }
@@ -54,7 +54,7 @@ RSpec.describe 'Phase 1 — domain core' do
   end
 
   it 'holds a working run in place with a reason when a breaker trips' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     run.transition_to!('pending', reason: 'dispatch is paused')
 
     run.note!('breaker tripped on the llm endpoint')
@@ -64,7 +64,7 @@ RSpec.describe 'Phase 1 — domain core' do
   end
 
   it 'discards finished runs as tombstones and purges only the unref' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     run.transition_to!('rendering')
     run.transition_to!('done')
 
@@ -74,7 +74,7 @@ RSpec.describe 'Phase 1 — domain core' do
     expect(run.reload).to be_discarded
     expect(Comfy::Output.where(run_id: run.id)).to exist
 
-    other = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    other = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     other.sources.create!(ref_gid: run.to_gid.to_s, variant: 'input')
 
     expect { run.reload.purge! }
@@ -88,7 +88,7 @@ RSpec.describe 'Phase 1 — domain core' do
   end
 
   it 'refuses to purge a run that was never discarded' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
 
     expect { run.purge! }
       .to raise_error(ArgumentError, /purge requires a discarded run/)
@@ -96,7 +96,7 @@ RSpec.describe 'Phase 1 — domain core' do
   end
 
   it 'refuses to discard a run that owes the box its completion' do
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     run.transition_to!('rendering')
 
     expect { run.discard! }
@@ -105,12 +105,12 @@ RSpec.describe 'Phase 1 — domain core' do
   end
 
   it 'keeps refs resolvable through the locator, honestly marked' do
-    target = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    target = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     target.transition_to!('rendering')
     target.transition_to!('done')
     target.discard!
 
-    run = Comfy::Run::T2I.submit!(idea: 'a lighthouse in fog')
+    run = Comfy::Runs::T2I.submit!(idea: 'a lighthouse in fog')
     source = run.sources.create!(ref_gid: target.to_gid.to_s, variant: 'input')
 
     resolved = source.resolved_ref

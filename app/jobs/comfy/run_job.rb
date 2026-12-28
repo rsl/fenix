@@ -17,7 +17,7 @@ module Comfy
 
     STRANDED_CLAIM = 'the job died between claim and submit — nothing was dispatched'
 
-    retry_on Comfy::Gate::Held, wait: 5.seconds, attempts: 360
+    retry_on Comfy::Gates::Held, wait: 5.seconds, attempts: 360
 
     # A paused run is waiting for manual resume — its job exits without
     # dispatch; resume re-queues it and a fresh job claims. A rendering
@@ -27,13 +27,13 @@ module Comfy
       return resume_run(run) if resumable?(run)
 
       claim_and_dispatch(run) if dispatchable?(run)
-    rescue Pipeline::Breakers::Tripped => error
+    rescue Pipelines::Breakers::Tripped => error
       park_or_fail(run, error)
     rescue StandardError => error
       # Crashes before dispatch (breaker check, gate claim) must not strand
       # a queued run as a silently discarded job. Held re-raises — the
       # retry law lives outside this net.
-      raise if error.is_a?(Comfy::Gate::Held)
+      raise if error.is_a?(Comfy::Gates::Held)
 
       settle_crash(run, error)
     end
@@ -50,7 +50,7 @@ module Comfy
     # the data, the gate is the line.
     def settle_crash(run, error)
       run.fail!("dispatch crashed: #{ error.class }: #{ error.message }")
-      Gate.dispatch_next
+      Gates.dispatch_next
     end
 
     # Only a queued run dispatches — paused waits for manual resume,
@@ -78,17 +78,17 @@ module Comfy
       return fail_stranded(run) if run.prompt_id.blank?
 
       await_and_complete(run)
-      Gate.dispatch_next
+      Gates.dispatch_next
     rescue StandardError => error
       settle_failure(run, error)
-      Gate.dispatch_next
+      Gates.dispatch_next
     end
 
     private
 
     def fail_stranded(run)
       run.fail!(STRANDED_CLAIM)
-      Gate.dispatch_next
+      Gates.dispatch_next
     end
 
     # The completion ritual both walks share: await the settled history,
@@ -97,15 +97,15 @@ module Comfy
       history = await_completion(run)
       Comfy::BoxListener.store_history_outputs(run, history)
       run.complete!
-      Pipeline::Breakers.record_success
+      Pipelines::Breakers.record_success
     end
 
     def claim_and_dispatch(run)
-      Pipeline::Breakers.check_dispatch!(run)
-      return unless Gate.claim!(run, runner_job_id: job_id)
+      Pipelines::Breakers.check_dispatch!(run)
+      return unless Gates.claim!(run, runner_job_id: job_id)
 
       dispatch(run)
-      Gate.dispatch_next
+      Gates.dispatch_next
     end
 
     def dispatch(run)
@@ -124,7 +124,7 @@ module Comfy
     def dispatch_walk(run)
       expand_stage(run) if run.expand? && run.expanded_prompt.blank?
 
-      prompt_id = Client.submit(graph_payload(run))
+      prompt_id = Clients.submit(graph_payload(run))
       run.render_with_prompt!(prompt_id)
       await_and_complete(run)
     end
@@ -137,7 +137,7 @@ module Comfy
     rescue StandardError => error
       settle_failure(run, error)
     ensure
-      Gate.dispatch_next
+      Gates.dispatch_next
     end
 
     # Every failure lands here — the run ends visibly with a reason and
@@ -145,7 +145,7 @@ module Comfy
     # handled job. The breaker is tripped → park; anything else → fail.
     def settle_failure(run, error)
       case error
-      when Pipeline::Breakers::Tripped
+      when Pipelines::Breakers::Tripped
         park_or_fail(run, error)
       else
         account_stage_failure(error)
@@ -167,10 +167,10 @@ module Comfy
     # The expansion stage: gated on its endpoint's breaker, recorded on
     # success — the dispatch rescue's accounting covers its failures.
     def expand_stage(run)
-      Pipeline::Breakers.check_expansion!
-      LLMExpansion.call!(run)
+      Pipelines::Breakers.check_expansion!
+      LLMExpansions.call!(run)
       run.reload
-      Pipeline::Breakers.record_expansion_success
+      Pipelines::Breakers.record_expansion_success
     end
 
     # Which endpoint's breaker a failure strikes. A box-internal failure
@@ -182,34 +182,34 @@ module Comfy
     # same branch on message.
     def account_stage_failure(error)
       case error
-      when LLMExpansion::Failed, LLMExpansion::TransientError
-        Pipeline::Breakers.record_expansion_failure
-      when Client::Unavailable
-        Pipeline::Breakers.record_failure
-      when Client::BoxFailure
-        Pipeline::Breakers.record_failure('the box is failing')
+      when LLMExpansions::Failed, LLMExpansions::TransientError
+        Pipelines::Breakers.record_expansion_failure
+      when Clients::Unavailable
+        Pipelines::Breakers.record_failure
+      when Clients::BoxFailure
+        Pipelines::Breakers.record_failure('the box is failing')
       end
     end
 
     def failure_reason(error)
       case error
-      when LLMExpansion::Failed, LLMExpansion::TransientError, Client::Unavailable, Client::Error
+      when LLMExpansions::Failed, LLMExpansions::TransientError, Clients::Unavailable, Clients::Error
         error.message
       else
         "dispatch crashed: #{ error.class }: #{ error.message }"
       end
     end
 
-    # The graph: the t2i composition linked with the run's model, its
+    # The graph: the t2i composition linked with the run's model row, its
     # params bag, and the run's prompts and seed. Geometry rides as the
     # composition's knob vocabulary; everything else is params over the
-    # model's preset.
+    # model's voice.
     def graph_payload(run)
       Linker.call(
-        Comfy::Composition::T2I,
+        Comfy::Compositions::T2I,
         model: model_for(run),
         knobs: { width: run.params.width, height: run.params.height },
-        # loras RIDE — the LoraChain dynamic stage reads params[:loras];
+        # loras RIDE — the LoRAChain dynamic stage reads params[:loras];
         # only triggers are stripped here (they enter via triggered_prompt).
         params: run.params.to_h
           .excluding(:width, :height, :triggers)
@@ -233,7 +233,7 @@ module Comfy
     end
 
     def model_for(run)
-      Comfy::DiffusionModel.resolve(run.model)
+      Comfy::Model.resolve(run.model)
     end
 
     # Belt and braces: the box listener is the live progress path, but
@@ -260,13 +260,13 @@ module Comfy
     # an empty outputs list). Only a success settles as done; anything
     # else raises so the rescue settles the failure.
     def settled_entry(run)
-      finished = Client.history(run.prompt_id)[run.prompt_id]
+      finished = Clients.history(run.prompt_id)[run.prompt_id]
       return if finished.blank?
 
       status = finished.dig('status', 'status_str')
       return finished if status == 'success'
 
-      raise Comfy::Client::BoxFailure, prompt_failure_message(run, finished, status)
+      raise Comfy::Clients::BoxFailure, prompt_failure_message(run, finished, status)
     end
 
     # The box's own error text when the history carries one (a CUDA

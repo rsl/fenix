@@ -16,10 +16,13 @@ detectors:
     enabled: true
     exclude:
     # The form spec is declarative: open groups and optional knobs are
-    # vocabulary, not behavior flags. Components::Kit::Fold's open is the
-    # same vocabulary at render time.
+    # vocabulary, not behavior flags. Components::Kits::Fold's open and
+    # Components::Kits::Form's draft are the same vocabulary at render
+    # time.
     - Comfy::FormSpec
-    - Components::Kit::Fold
+    - Comfy::FormSpecs
+    - Components::Kits::Fold
+    - Components::Kits::Form
   ClassVariable:
     enabled: true
     exclude: []

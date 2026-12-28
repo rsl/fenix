@@ -11,18 +11,18 @@ RSpec.describe Comfy::Node do
   end
 
   it "collects a binding's declared surface" do
-    expect(Comfy::Node::KSampler.class_type).to eq('KSampler')
-    expect(Comfy::Node::KSampler.inputs)
+    expect(Comfy::Nodes::KSampler.class_type).to eq('KSampler')
+    expect(Comfy::Nodes::KSampler.inputs)
       .to eq(%i[model positive negative latent_image])
-    expect(Comfy::Node::KSampler.widgets)
+    expect(Comfy::Nodes::KSampler.widgets)
       .to eq(%i[seed steps cfg sampler_name scheduler denoise])
-    expect(Comfy::Node::KSampler.outputs).to eq(%i[latent])
+    expect(Comfy::Nodes::KSampler.outputs).to eq(%i[latent])
   end
 
   it 'keeps sibling bindings independent' do
-    expect(Comfy::Node::KSampler.widgets).not_to include(:filename_prefix)
-    expect(Comfy::Node::SaveImage.widgets).to eq(%i[filename_prefix])
-    expect(Comfy::Node::SaveImage.inputs).to eq(%i[images])
+    expect(Comfy::Nodes::KSampler.widgets).not_to include(:filename_prefix)
+    expect(Comfy::Nodes::SaveImage.widgets).to eq(%i[filename_prefix])
+    expect(Comfy::Nodes::SaveImage.inputs).to eq(%i[images])
   end
 
   it 'starts a fresh binding with an empty surface' do

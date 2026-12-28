@@ -13,9 +13,10 @@ module Components
         # keyword per line — an options object would trade named props for
         # a nested hash every call site destructures.
         # :reek:LongParameterList -- the closed prop contract, keyword per
-        # prop (same shape as Kit::Form's).
+        # prop (same shape as Kits::Form's).
         # rubocop:disable-next Metrics/MethodLength -- keyword per line IS the contract.
         def initialize(
+          spec:,
           last_seed:,
           fold_states:,
           rail_url:,
@@ -28,6 +29,7 @@ module Components
           runs: []
         )
           super()
+          @spec = spec
           @last_seed = last_seed
           @fold_states = fold_states
           @url = url
@@ -41,11 +43,11 @@ module Components
         end
 
         def view_template
-          render Components::Kit::PageShell.new(title: 'Fenix') do
-            render Components::Kit::RailLayout.new(
+          render Components::Kits::PageShell.new(title: 'Fenix') do
+            render Components::Kits::RailLayout.new(
               rail: rail,
-              main: Components::Kit::Form.new(
-                spec: Comfy::FormSpec::T2I,
+              main: Components::Kits::Form.new(
+                spec: @spec,
                 values: @values,
                 url: @url,
                 last_seed: @last_seed,
@@ -58,7 +60,7 @@ module Components
                 hidden_knobs: @hidden_knobs,
               ),
             )
-            render Components::Kit::Lightbox.new
+            render Components::Kits::Lightbox.new
           end
         end
 

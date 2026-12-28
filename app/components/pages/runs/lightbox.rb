@@ -26,7 +26,7 @@ module Components
           output_pane
           comment { 'sidebar' }
           header_row
-          render Components::Kit::Details.new(entries: Facts.for(@run))
+          render Components::Kits::Details.new(entries: Facts.for(@run))
         end
 
         private

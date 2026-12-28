@@ -21,7 +21,7 @@ module Components
       # The status badge every surface renders for a run — the lifecycle
       # state verbatim over the mapped kit tone.
       def self.badge_for(run)
-        Components::Kit::Badge.new(label: run.status, tone: tone_for(run))
+        Components::Kits::Badge.new(label: run.status, tone: tone_for(run))
       end
     end
   end

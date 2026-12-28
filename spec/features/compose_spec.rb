@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Composing a t2i run', :js, type: :feature do
-  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+  before { allow(Comfy::LoRALibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
 
   it 'remembers an opened fold across a reload — the cookie the server also reads' do
     visit '/t2i'

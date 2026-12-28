@@ -14,14 +14,14 @@ module T2I
     end
 
     def create
-      Comfy::Run::T2I.submit_from_form!(form_params)
+      Comfy::Runs::T2I.submit_from_form!(form_params)
       remember_form
       # Back to the compose view, not the run view — the run pushes itself
       # onto the rail via its broadcast; the visitor keeps composing.
       redirect_to t2i_path
     rescue ActiveRecord::RecordInvalid => error
       remember_form
-      workspace(errors: Comfy::Run::T2I.form_error_messages(error.record), status: :unprocessable_content)
+      workspace(errors: Comfy::Runs::T2I.form_error_messages(error.record), status: :unprocessable_content)
     end
 
     # Unsubmitted edits persist too: the form's draft controller debounce-
@@ -42,7 +42,7 @@ module T2I
     # Resume: the manual unpause the breaker law demands — untrips every
     # endpoint and sends the parked runs back to queued in original order.
     def resume
-      Pipeline::Breakers.resume!
+      Pipelines::Breakers.resume!
       redirect_to t2i_path
     end
 
@@ -74,13 +74,15 @@ module T2I
       session[:t2i_draft_token] ||= SecureRandom.uuid
     end
 
-    # The inputs carry the form spec's keys at the top level — the kit
-    # renders plain knob names — permitted against the spec's vocabulary,
-    # the single source of truth. The structured keys ride alongside:
-    # loras keyed by name with active/strength, triggers a phrase list.
+    # The inputs carry the model spec's knob keys at the top level — the
+    # kit renders plain knob names — permitted against the spec of the
+    # posted model (the default model when absent), the single source of
+    # truth. The structured keys ride alongside: loras keyed by name with
+    # active/strength, triggers a phrase list.
     def form_params
+      spec = Comfy::FormSpecs::T2I.build(Comfy::Model.resolve_or_default(params[:model]))
       params.permit(
-        *Comfy::FormSpec::T2I.groups.flat_map(&:knobs).map(&:key),
+        *spec.knob_keys,
         loras: {},
         triggers: [],
       )
@@ -93,7 +95,10 @@ module T2I
     # view's dialog opens from the address itself — lightbox_controller.js
     # reads the path on connect.
     def workspace(errors: nil, status: :ok)
+      model = draft_model
+      spec = Comfy::FormSpecs::T2I.build(model)
       render Components::Pages::T2I::Workspace.new(
+        spec: spec,
         last_seed: last_seed,
         fold_states: fold_states,
         url: t2i_runs_path,
@@ -101,48 +106,42 @@ module T2I
         values: draft_values.symbolize_keys,
         errors: errors.to_h,
         runs: rail_runs,
-        hidden_knobs: hidden_knobs,
-        **Comfy::LoraLibrary.form_props(draft_model),
+        hidden_knobs: spec.knob_keys & model.family.unreferenced_voice_keys,
+        **Comfy::LoRALibrary.form_props(model),
       ), layout: false, status: status
     end
 
     # The model switch: the draft takes the picked model and its sampler
-    # tail resets to that model's preset — everything else carries. The
-    # draft stays the only truth; the presets never cross to the client.
+    # tail resets to that model's voice — everything else carries. The
+    # draft stays the only truth; the voices never cross to the client.
     # An absent or unknown model leaves the draft untouched.
     def apply_model_switch
       name = params[:model].to_s
-      return unless Comfy::DiffusionModel.registered?(name)
+      return unless Comfy::Model.registered?(name)
 
       draft = T2I::Draft.find_or_initialize_by(token: draft_token)
       draft.update!(form_values: draft.form_values.to_h.merge(model_switch_tail(name)))
     end
 
-    # The sampler tail a model switch resets to — the preset's values
-    # under the draft's form keys, keyed by the picked model's name.
+    # The voice tail a model switch resets to — the model's voice values
+    # under the draft's form keys, keyed by the picked model's slug.
     # rubocop:disable Style/StringHashKeys -- form_values is a jsonb bag
     # whose keys are strings on every read and write of the draft.
     def model_switch_tail(name)
-      preset = Comfy::DiffusionModel.resolve(name).preset_values
-      tail = Comfy::Run::T2I::SAMPLER_TAIL.to_h do |form_key, preset_key|
-        [form_key.to_s, preset.fetch(preset_key)]
+      model = Comfy::Model.resolve(name)
+      voice = model.voice_params
+      tail = model.family.voice_param_map.to_h do |form_key, param_key|
+        [form_key.to_s, voice.fetch(param_key)]
       end
       { 'model' => name, **tail }
     end
     # rubocop:enable Style/StringHashKeys
 
-    # The draft's current model — the select's server-rendered value is
-    # the truth; a fresh or tampered draft falls back to the default
+    # The draft's current model row — the select's server-rendered value
+    # is the truth; a fresh or tampered draft falls back to the default
     # model.
     def draft_model
-      Comfy::DiffusionModel.resolve_or_default(draft_values['model'])
-    end
-
-    # The shift knob belongs to models whose preset declares a sampling
-    # voice — a voiceless model never consumes shift, so the form hides
-    # it rather than post a value nothing reads.
-    def hidden_knobs
-      draft_model.preset_values.key?(:model_sampling) ? [] : %i[shift]
+      Comfy::Model.resolve_or_default(draft_values['model'])
     end
   end
 end

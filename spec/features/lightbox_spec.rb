@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'The run lightbox', :js, type: :feature do
-  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+  before { allow(Comfy::LoRALibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
 
   # A finished run with its final image attached — the rail tile shows the
   # thumbnail, the lightbox the full blob.

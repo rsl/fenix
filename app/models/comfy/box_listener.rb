@@ -255,7 +255,7 @@ module Comfy
     # commit so a mirror failure never rolls back the attachment (the
     # app's truth).
     def self.attach_output(run, node_id, image)
-      bytes = Client.fetch_image(
+      bytes = Clients.fetch_image(
         filename: image['filename'],
         subfolder: image['subfolder'],
         type: image['type'],

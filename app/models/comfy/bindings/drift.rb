@@ -1,4 +1,4 @@
-# Comfy::Bindings::Drift diffs the Comfy::Node bindings against the box's
+# Comfy::Bindings::Drift diffs the Comfy::Nodes bindings against the box's
 # /object_info. Pure: bindings in, findings out, no I/O — the rake task
 # owns the fetch and the file. Findings come in four categories: ghost
 # class_type, slot drift, optional slots our binding binds (informational),

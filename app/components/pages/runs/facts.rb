@@ -23,10 +23,16 @@ module Components
           groups
         end
 
-        # A select knob's display label — the spec's own lookup, so the
-        # read side renders exactly what the form renders.
-        def option_label(key, value)
-          Comfy::FormSpec::T2I.find(key).label_for(value)
+        # A select knob's display label — the model spec's own lookup, so
+        # the read side renders exactly what the form renders.
+        def option_label(spec, key, value)
+          spec.find(key).label_for(value)
+        end
+
+        # The spec the run's model renders — its family's voice knobs
+        # carry the option labels the facts show.
+        def model_spec(run)
+          Comfy::FormSpecs::T2I.build(Comfy::Model.resolve_or_default(run.model))
         end
 
         def base_groups(run)
@@ -40,7 +46,7 @@ module Components
 
         def identity_entries(run)
           [
-            { label: 'Model', value: Comfy::DiffusionModel.resolve_or_default(run.model).label },
+            { label: 'Model', value: Comfy::Model.resolve_or_default(run.model).name },
             { label: 'Idea', value: run.base_prompt },
             { label: 'Expanded', value: run.expanded_prompt.presence || 'none' },
             { label: 'Seed', value: run.seed },
@@ -50,11 +56,12 @@ module Components
 
         def sampler_entries(run)
           params = run.params
+          spec = model_spec(run)
           [
             { label: 'Dimensions', value: dimensions(run) },
             { label: 'Steps', value: params.steps },
-            { label: 'Sampler', value: option_label(:sampler, params.sampler_name) },
-            { label: 'Scheduler', value: option_label(:scheduler, params.scheduler_name) },
+            { label: 'Sampler', value: option_label(spec, :sampler, params.sampler_name) },
+            { label: 'Scheduler', value: option_label(spec, :scheduler, params.scheduler_name) },
             { label: 'Shift', value: params.shift },
             { label: 'CFG', value: params.cfg },
           ]

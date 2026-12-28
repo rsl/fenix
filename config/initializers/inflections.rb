@@ -26,4 +26,6 @@ ActiveSupport::Inflector.inflections(:en) do |inflect|
   inflect.acronym "CFG"
   # The expansion strategies' namespace — LLM, not Llm.
   inflect.acronym "LLM"
+  # Low-rank adapters — LoRA, not Lora.
+  inflect.acronym "LoRA"
 end

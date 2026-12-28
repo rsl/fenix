@@ -108,6 +108,9 @@
   }
 
   .kit-shell-header {
+    display: flex;
+    align-items: baseline;
+    gap: 1.5rem;
     padding-top: 2.5rem;
   }
 
@@ -126,6 +129,26 @@
     line-height: 1;
     text-transform: uppercase;
     color: var(--kit-ink);
+  }
+
+  /* The shell nav: the brand's three destinations beside it in mono caps. */
+  .kit-shell-nav {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  .kit-shell-nav-link {
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-shell-nav-link:hover {
+    color: var(--kit-accent-deep);
   }
 
   .kit-form {
@@ -495,6 +518,69 @@
     font-size: 0.875rem;
     color: var(--kit-ink);
     overflow-wrap: anywhere;
+  }
+
+  /* The quiet text link: mono caps in the muted ink, deep clay on hover. */
+  .kit-link {
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-decoration: none;
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-link:hover {
+    color: var(--kit-accent-deep);
+  }
+
+  /* The catalog table: warm surface, hairline rows, mono caps heads. */
+  .kit-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--kit-surface);
+    border: 1px solid var(--kit-line);
+    border-radius: var(--kit-radius);
+  }
+
+  .kit-table-head {
+    padding: 0.5rem 0.875rem;
+    border-bottom: 1px solid var(--kit-line);
+    font-family: var(--kit-font-display);
+    font-size: 0.625rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: left;
+    color: var(--kit-ink-muted);
+  }
+
+  .kit-table-cell {
+    padding: 0.5rem 0.875rem;
+    font-size: 0.875rem;
+    vertical-align: top;
+    color: var(--kit-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .kit-table-row + .kit-table-row .kit-table-cell {
+    border-top: 1px solid var(--kit-line);
+  }
+
+  .kit-table-link {
+    color: var(--kit-ink);
+    text-decoration: none;
+  }
+
+  .kit-table-link:hover {
+    color: var(--kit-accent-deep);
+  }
+
+  .kit-table-empty {
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    font-family: var(--kit-font-display);
+    font-size: 0.75rem;
+    color: var(--kit-ink-muted);
   }
 
   /* The loose-LoRA list: chip cells in run order, the picker modal, trigger chips.

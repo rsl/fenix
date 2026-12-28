@@ -3,10 +3,10 @@
 require 'rails_helper'
 
 RSpec.describe Comfy::Composition do
-  describe Comfy::Composition::T2I do
-    it 'declares the load role and the concrete components in graph order' do
-      expect(described_class.load_role).to eq(:load)
-      expect(described_class.components.keys).to eq(%i[loras latent sample decode sharpen halation grain dither save])
+  describe Comfy::Compositions::T2I do
+    it 'declares the load and sample roles and the concrete components in graph order' do
+      expect(described_class.roles).to eq(%i[load sample])
+      expect(described_class.components.keys).to eq(%i[loras latent decode sharpen halation grain dither save])
     end
 
     it 'wires the graph end to end' do
@@ -37,10 +37,11 @@ RSpec.describe Comfy::Composition do
     end
 
     it 'wires only ports its components actually expose' do
+      role_names = described_class.roles.map(&:to_s)
       described_class.wires.each do |edge|
         source_name, source_port = edge[:from].split('.')
         target_name, target_port = edge[:to].split('.')
-        next if source_name == described_class.load_role.to_s
+        next if role_names.include?(source_name) || role_names.include?(target_name)
 
         source = described_class.components[source_name.to_sym]
         target = described_class.components[target_name.to_sym]
@@ -57,15 +58,21 @@ RSpec.describe Comfy::Composition do
       end
     end
 
-    it 'wires the load role to ports the model loader produces' do
-      loader = Comfy::DiffusionModel::Krea2.loader_component
+    it 'wires the roles to ports every family recipe produces' do
+      role_names = described_class.roles.map(&:to_s)
 
-      described_class.wires.select { |edge| edge[:from].start_with?("#{ described_class.load_role }.") }
-        .each do |edge|
-          port = edge[:from].split('.').second
+      Comfy::Family.find_each do |family|
+        described_class.wires.each do |edge|
+          source_name, source_port = edge[:from].split('.')
+          next unless role_names.include?(source_name)
 
-          expect(loader.produced).to include(port.to_sym), edge[:from]
+          produced = family.entries(source_name).flat_map do |entry|
+            Comfy::Piece.resolve(entry[:piece]).produced.keys
+          end
+
+          expect(produced).to include(source_port.to_sym), edge[:from]
         end
+      end
     end
 
     it 'fills every consumption the components declare' do

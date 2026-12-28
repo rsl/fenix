@@ -32,21 +32,21 @@ module RunHelpers
   # A queued t2i run over the default params — the base record every
   # spec that needs one starts from.
   def create_run(base_prompt: 'a lighthouse in fog', **attributes)
-    Comfy::Run::T2I.create!(
+    Comfy::Runs::T2I.create!(
       base_prompt: base_prompt,
-      params: Comfy::Run::T2I::ParametersCoder.default,
+      params: Comfy::Runs::T2I::ParametersCoder.default,
       **attributes,
     )
   end
 
   # A submitted run through the submit seam.
   def submit_run(idea: 'a lighthouse in fog', **attributes)
-    Comfy::Run::T2I.submit!(idea: idea, **attributes)
+    Comfy::Runs::T2I.submit!(idea: idea, **attributes)
   end
 
   # A form submit carrying the full vocabulary, overridable per example.
   def submit_form_run(**overrides)
-    Comfy::Run::T2I.submit_from_form!(**FORM_VOCABULARY, **overrides)
+    Comfy::Runs::T2I.submit_from_form!(**FORM_VOCABULARY, **overrides)
   end
 
   # A final output row carrying the minimal image.

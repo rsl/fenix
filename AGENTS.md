@@ -69,6 +69,13 @@ appear in code, docs, or the log:
   locator — no shorthand layer, no parsing the string for labels.
 - **One component, one name, one behavior.** Model differences are
   sibling files, never parts/variants.
+- **Classes singular, namespaces plural.** A leaf class is singular;
+  any constant that holds other constants is a namespace and takes a
+  plural name — modules and classes that own nested classes. Base
+  classes whose subclasses live in a sibling plural namespace stay
+  singular (`Comfy::Node` base, `Comfy::Nodes::KSampler < Comfy::Node`).
+  Names with no plural — `Comfy`, `Fenix`, `T2I` — stay as written.
+  `LoRA` is an inflector acronym.
 - **No abbreviations in names** — classes, methods, modules, files,
   env vars, anything that lands as a name. `DiffusionModel`, never
   `ModelDef`; `configuration`, never `config`. Spell it out.
@@ -86,7 +93,7 @@ appear in code, docs, or the log:
   Rails' suite, not ours.
 - **Pages render kit components and nothing else** — pages are
   `Components::Pages::*` under `app/components/pages/`, composing the kit
-  (`Components::Kit::*` under `app/components/kit/`; binding styleguide
+  (`Components::Kits::*` under `app/components/kits/`; binding styleguide
   in `.agent-notes/design/kit-binding.md`). Fail fast: an inexpressible
   need is a kit-extension event, never an inline workaround.
 

@@ -2,8 +2,8 @@
 # pinning. Subclasses own their params shape and graph-leg logic.
 module Comfy
   class Run < ApplicationRecord
-    include Lifecycle
-    include Deletion
+    include Runs::Lifecycle
+    include Runs::Deletion
 
     # Destroyed only through purge (Deletion); a discard tombstones the
     # run and leaves children untouched.

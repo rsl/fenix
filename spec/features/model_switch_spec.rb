@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Switching the t2i model', type: :feature do
-  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+  before { allow(Comfy::LoRALibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
 
   it 'selects a checkpoint model and resets the sampler tail to its voice' do
     visit '/t2i?model=homosimile_naixl'

@@ -1,17 +1,18 @@
 # Comfy::Composition wires component instances into a full run graph.
-# The whole graph's shape reads from one file: the load role (filled by
-# the run's diffusion model), the concrete components, the wiring between
-# them, and the knob vocabulary the composition exposes downward — the
-# closure of its components' knob seeds, which the form layer references.
+# The whole graph's shape reads from one file: the roles (filled by the
+# run's family recipe through the Linker), the concrete components, the
+# wiring between them, and the knob vocabulary the composition exposes
+# downward — the closure of its components' knob seeds, which the form
+# layer references.
 module Comfy
   # Subclasses (compositions) declare via these class methods, so it must
   # stay a class rather than the module StaticClass prefers.
   # rubocop:disable-next Style/StaticClass
   class Composition
-    # The load stage is a role, not a component: the run's diffusion model
-    # supplies the component that fills it (its private loading strategy).
-    def self.load(name)
-      @load_role = name
+    # A role is a stage the run's family recipe fills — a metacomponent
+    # built per link, not a fixed component.
+    def self.role(name)
+      @roles = (@roles || []) << name.to_sym
     end
 
     def self.component(name, component_class)
@@ -26,10 +27,7 @@ module Comfy
       @knob_names = names
     end
 
-    def self.load_role
-      @load_role || raise(ArgumentError, "#{ self } declares no load role")
-    end
-
+    def self.roles = @roles || []
     def self.components = @components || {}
     def self.wires = @wires || []
     def self.knob_names = @knob_names || []

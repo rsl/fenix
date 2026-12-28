@@ -3,7 +3,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Clearing the waiting runs', type: :feature do
-  before { allow(Comfy::LoraLibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
+  before { allow(Comfy::LoRALibrary).to receive(:form_props).and_return(lora_options: [], lora_words: {}) }
 
   def run_in(status)
     run = create_run

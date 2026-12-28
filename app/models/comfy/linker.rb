@@ -1,4 +1,4 @@
-# Comfy::Linker turns a composition + a diffusion model + run values into
+# Comfy::Linker turns a composition + a model row + run values into
 # the API-format graph /prompt consumes. Pure: declarations in, JSON-shaped
 # hash out, no I/O. Node ids are stable "stage.node" strings so the save
 # node's id survives across runs. Every unresolved placeholder, unknown
@@ -24,7 +24,7 @@ module Comfy
       @composition = composition
       @model = model
       @knobs = knobs
-      @params = model.preset_values.merge(params)
+      @params = model.voice_params.merge(params)
       @sources = sources
     end
 
@@ -42,8 +42,53 @@ module Comfy
     private
 
     def stages
-      @stages ||= { @composition.load_role => @model.loader_component }
+      @stages ||= @composition.roles.index_with { |role_name| role_stage(role_name) }
         .merge(@composition.components)
+    end
+
+    # A role stage: the family's recipe composed into one metacomponent,
+    # with the model row's piece selection applied, its loader file
+    # filling the base loader piece's file param, and the role's ports
+    # read from the composition's wiring.
+    def role_stage(role_name)
+      Comfy::Metacomponent.build(
+        role_entries(role_name),
+        consumed: role_ports(role_name, :to),
+        produced: role_ports(role_name, :from).to_h { |port| [port, port] },
+      )
+    end
+
+    def role_entries(role_name)
+      family = @model.family
+      tweaks = @model.piece_tweaks(role_name)
+      entries = family.entries(role_name).filter_map do |entry|
+        tweak = tweaks[entry[:as].to_s]
+        next if tweak && tweak['enabled'] == false
+
+        { piece: entry[:piece], as: entry[:as], values: entry_values(entry, tweak) }
+      end
+      role_name == :load ? fill_loader_file(entries) : entries
+    end
+
+    def entry_values(entry, tweak)
+      tweak ? entry[:values].merge(tweak['values'] || {}) : entry[:values]
+    end
+
+    def fill_loader_file(entries)
+      base = @model.family.base_loader_piece
+      param = base.file_param.to_s
+      entries.map do |entry|
+        next entry unless Comfy::Piece.resolve(entry[:piece]) == base
+
+        entry.merge(values: entry[:values].merge(param => @model.loader_file))
+      end
+    end
+
+    def role_ports(role_name, end_name)
+      @composition.wires.filter_map do |wire|
+        stage, port = wire[end_name].split('.')
+        port.to_sym if stage == role_name.to_s
+      end
     end
 
     # The node set a stage contributes to this particular link: static
@@ -52,12 +97,12 @@ module Comfy
     # protocol; a polymorphic wrapper would be a module for one
     # implementer (no premature generalization).
     def nodes_for(stage_name)
-      component_class = stages.fetch(stage_name)
+      stage = stages.fetch(stage_name)
       @stage_nodes ||= {}
-      @stage_nodes[stage_name] ||= if component_class.respond_to?(:nodes_for)
-        component_class.nodes_for(@params)
+      @stage_nodes[stage_name] ||= if stage.respond_to?(:nodes_for)
+        stage.nodes_for(@params)
       else
-        component_class.nodes
+        stage.nodes
       end
     end
 
@@ -69,7 +114,7 @@ module Comfy
 
     def resolved_value(stage_name, value)
       case value
-      when Comfy::Component::PortReference
+      when Comfy::Components::PortReference
         link_target(stage_name, value)
       when String
         brace_bearing?(value) ? placeholder_target(stage_name, value) : value

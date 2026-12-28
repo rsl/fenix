@@ -18,6 +18,14 @@ module Comfy
 
     def self.knob_seeds = @knob_seeds || {}
 
+    # A piece's param default: the value a {param:} placeholder bakes
+    # when no family entry or model tweak overrides it.
+    def self.param_default(name, value)
+      @param_defaults = (@param_defaults || {}).merge(name => value)
+    end
+
+    def self.param_defaults = @param_defaults || {}
+
     # Ports this fragment takes from composition wiring.
     def self.consumes(*ports)
       @consumed = (@consumed || []).concat(ports)
@@ -40,8 +48,19 @@ module Comfy
 
     def self.nodes = @nodes || {}
 
+    # A loader piece's file param — the param a model row's loader_file
+    # fills.
+    def self.file_param(name=nil)
+      name ? @file_param = name : @file_param
+    end
+
+    # The /object_info input list the loader's file discovery reads.
+    def self.discovery_input(name=nil)
+      name ? @discovery_input = name : @discovery_input
+    end
+
     def self.port(name, from: nil)
-      PortReference.new(port: name, from_node: from)
+      Components::PortReference.new(port: name, from_node: from)
     end
   end
 end

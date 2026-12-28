@@ -15,11 +15,11 @@ RSpec.describe 'The LoRA picker', :js, type: :feature do
   end
 
   before do
-    allow(Comfy::LoraLibrary).to receive(:form_props).and_return(
+    allow(Comfy::LoRALibrary).to receive(:form_props).and_return(
       lora_options: [{ name: item[:name], display: item[:display] }],
       lora_words: { item[:name] => item[:words] },
     )
-    allow(Comfy::LoraLibrary).to receive_messages(for_model: [item], library: [item])
+    allow(Comfy::LoRALibrary).to receive_messages(for_model: [item], library: [item])
   end
 
   it 'opens the panel from the fold, taps a tile to add a chip, and taps again to remove it' do

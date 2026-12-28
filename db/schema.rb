@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_000300) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -40,6 +40,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
     t.bigint "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
+  end
+
+  create_table "comfy_families", force: :cascade do |t|
+    t.string "name", null: false
+    t.jsonb "recipe", default: {}, null: false
+    t.jsonb "voice_knobs", default: [], null: false
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "comfy_models", force: :cascade do |t|
+    t.string "name", null: false
+    t.string "slug", null: false
+    t.bigint "family_id", null: false
+    t.string "loader_file", null: false
+    t.jsonb "piece_selection", default: {}, null: false
+    t.jsonb "voice_tweaks", default: {}, null: false
+    t.string "lora_folder_root"
+    t.string "lora_training_marker"
+    t.datetime "discarded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["family_id"], name: "index_comfy_models_on_family_id"
+    t.index ["slug"], name: "index_comfy_models_on_slug", unique: true
   end
 
   create_table "comfy_outputs", force: :cascade do |t|
@@ -223,6 +248,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_19_000001) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "comfy_models", "comfy_families", column: "family_id"
   add_foreign_key "comfy_outputs", "comfy_runs", column: "run_id"
   add_foreign_key "comfy_sources", "comfy_runs", column: "run_id"
 end
